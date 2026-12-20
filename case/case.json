@@ -1,0 +1,217 @@
+{
+  "id": "7-E",
+  "title": "The East Wall Breach",
+  "briefing": [
+    "Supervisor Renn has handed you Case 7-E. Last Tuesday at 2am, someone may have crossed the sealed east wall into District 7.",
+    "Your orders: interview the witnesses, clean up anything they shouldn't remember, and file a report before the audit in three nights. Renn was very clear that the report should say nothing happened.",
+    "Witness memories start sealed. Ask the right questions and they surface on your scanner. Then you can rewrite, erase, or plant them. Clues pin themselves to your evidence board.",
+    "Push a witness too hard and they'll stop trusting you. Every question, edit and trip across the city costs time.",
+    "Something about this case doesn't add up."
+  ],
+  "nights": 3,
+  "hours_per_night": 12,
+  "witnesses": [
+    "mara",
+    "teo",
+    "sela"
+  ],
+  "start_witness": "mara",
+  "locked": {
+    "sela": {
+      "needs_any": [
+        "blue_card",
+        "card_colors"
+      ],
+      "hint": "The Bureau archive won't let you in without something to trace. Find a lead first."
+    }
+  },
+  "start_revealed": {
+    "mara": [
+      "m1"
+    ],
+    "teo": [
+      "t1"
+    ],
+    "sela": [
+      "s1"
+    ]
+  },
+  "renn_clues": [
+    "renn_searching",
+    "renn_coverup",
+    "renn_card",
+    "voss_order",
+    "district6_wipes"
+  ],
+  "clues": {
+    "crosser": {
+      "title": "Someone crossed",
+      "text": "Mara saw a man in a grey coat climb through the east wall at 2am Tuesday. He looked at her stall like he knew it.",
+      "who": "mara"
+    },
+    "blue_card": {
+      "title": "Card R-114",
+      "text": "The man dropped a blue card, number R-114. Mara hid it in her rice tin.",
+      "who": "mara"
+    },
+    "ilo_letter": {
+      "title": "Ilo's letter",
+      "text": "Mara's brother Ilo files records in District 6. His last letter: 'they are taking whole streets'.",
+      "who": "mara"
+    },
+    "renn_searching": {
+      "title": "The silver pin",
+      "text": "A tall supervisor with a silver pin searched the wall on Wednesday and eyed Mara's rice tin.",
+      "who": "mara"
+    },
+    "missing_day": {
+      "title": "Mara's missing day",
+      "text": "Mara has a day three months ago she can't remember. She 'closed the stall'. She never closes.",
+      "who": "mara"
+    },
+    "card_colors": {
+      "title": "Blue means Bureau",
+      "text": "Guards carry grey cards. Blue cards belong only to Bureau supervisors.",
+      "who": "teo"
+    },
+    "crosser_seen": {
+      "title": "Running figure",
+      "text": "Teo saw someone in a grey coat run from the wall into the alleys.",
+      "who": "teo"
+    },
+    "gap_cut": {
+      "title": "Cut from the other side",
+      "text": "The gap was cut cleanly from the District 6 side. Someone planned this.",
+      "who": "teo"
+    },
+    "renn_coverup": {
+      "title": "'Quiet night'",
+      "text": "A supervisor with a silver pin told Teo to log a quiet night and forget the rest.",
+      "who": "teo"
+    },
+    "renn_card": {
+      "title": "R-114 is Renn's",
+      "text": "Card R-114 belongs to Supervisor Renn. He reported it lost Wednesday morning.",
+      "who": "sela"
+    },
+    "voss_order": {
+      "title": "The Voss order",
+      "text": "Three months ago Renn ordered one day removed from Voss M., a noodle seller.",
+      "who": "sela"
+    },
+    "district6_wipes": {
+      "title": "Whole streets",
+      "text": "Renn has been ordering full rewrites of entire District 6 streets. Hundreds of people.",
+      "who": "sela"
+    },
+    "ilo_flagged": {
+      "title": "Ilo was flagged",
+      "text": "Ilo Voss, a District 6 clerk, requested Renn's orders a month ago. His file was flagged.",
+      "who": "sela"
+    }
+  },
+  "report": [
+    {
+      "id": "breach",
+      "q": "Did anyone cross the east wall?",
+      "options": {
+        "no": "No. Nothing happened.",
+        "yes": "Yes. Someone crossed."
+      }
+    },
+    {
+      "id": "crosser",
+      "q": "Who crossed the wall?",
+      "options": {
+        "unknown": "Unknown",
+        "teo": "Teo, the guard",
+        "ilo": "Ilo Voss, Mara's brother",
+        "renn": "Supervisor Renn"
+      }
+    },
+    {
+      "id": "card",
+      "q": "Whose card was dropped at the stall?",
+      "options": {
+        "unknown": "Unknown",
+        "teo": "Teo's",
+        "mara": "Mara's",
+        "renn": "Supervisor Renn's"
+      }
+    },
+    {
+      "id": "culprit",
+      "q": "Who is the Bureau hiding?",
+      "options": {
+        "nobody": "Nobody",
+        "sela": "Sela, the archivist",
+        "teo": "Teo, the guard",
+        "renn": "Supervisor Renn"
+      }
+    }
+  ],
+  "truth": {
+    "crosser": "ilo",
+    "card": "renn",
+    "culprit": "renn"
+  },
+  "support": {
+    "crosser": [
+      [
+        "crosser",
+        "crosser_seen"
+      ],
+      [
+        "ilo_letter",
+        "ilo_flagged"
+      ]
+    ],
+    "card": [
+      [
+        "blue_card"
+      ],
+      [
+        "renn_card"
+      ]
+    ],
+    "culprit": [
+      [
+        "district6_wipes",
+        "voss_order"
+      ]
+    ]
+  },
+  "messages": {
+    "night2": "Agent. Two nights until the audit. Witnesses who remember nothing make very tidy reports.",
+    "night3_hunt": "Agent. You traced a card that isn't yours to trace. Records Level 4 has been cleaned. I suggest you remember who signs your orders.",
+    "night3_tidy": "Agent. I took the liberty of tidying a witness myself. You were taking too long.",
+    "heat60": "Agent. Your scanner logs are very interesting reading. Stay on task.",
+    "shutdown": "{name} filed a complaint about you with the Bureau. Renn has been informed."
+  },
+  "endings": {
+    "cover_clean": {
+      "title": "Case Closed",
+      "text": "The audit finds three calm witnesses and nothing out of place. Renn signs your report without reading it and shakes your hand for a little too long. Three weeks later you wake up and can't remember a single day of Case 7-E. Your calendar says you closed it early."
+    },
+    "cover_sloppy": {
+      "title": "Audit Failed",
+      "text": "The auditors read the witness files side by side and the stories don't match. Someone tampered with them, and the only fingerprints on the edits are yours. Renn needed someone to blame. He's very grateful it's you."
+    },
+    "truth_full": {
+      "title": "Whole Streets",
+      "text": "You send the report over Renn's head, straight to the Oversight Board, with card R-114 and the archive orders attached. By morning Renn's office is sealed. In District 6, a few people start remembering their own streets. Mara gets a letter from Ilo: 'I knew you'd keep the card safe.'"
+    },
+    "truth_partial": {
+      "title": "Not Enough",
+      "text": "Your report says something happened, but you can't prove who or why. Renn's people reach the Oversight Board before you do. The report is 'lost'. So, quietly, is a day of your memory."
+    },
+    "truth_wrong": {
+      "title": "Wrong Name",
+      "text": "Your report blames the wrong person. Renn reads it twice, smiles, and approves it immediately. Somebody innocent is scheduled for correction tomorrow. The case is closed, and it's closed his way."
+    },
+    "recalled": {
+      "title": "Recalled",
+      "text": "Two agents are waiting at the noodle stall. 'Supervisor Renn asks that you come in for a routine review.' The review room is very white and very quiet. Afterwards, you can't remember what Case 7-E was about."
+    }
+  }
+}

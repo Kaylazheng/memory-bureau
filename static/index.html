@@ -6,17 +6,17 @@
 <title>Memory Bureau</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23121a20%22/%3E%3Cpath d=%22M6 32s10-14 26-14 26 14 26 14-10 14-26 14S6 32 6 32z%22 fill=%22none%22 stroke=%22%23ffb565%22 stroke-width=%224%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%226%22 fill=%22%23ffb565%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;500&family=Inter:wght@400;500&family=Caveat:wght@500&display=swap" rel="stylesheet">
 <style>
   :root {
     --ink: #e9eef0;
     --dim: rgba(233,238,240,0.62);
-    --glass: rgba(18,24,29,0.62);
-    --glass-2: rgba(30,38,45,0.55);
+    --glass: rgba(18,24,29,0.66);
     --edge: rgba(233,238,240,0.28);
     --warm: #ffb565;
     --amber: #f1b04c;
     --red: #ff6b5e;
+    --teal: #8fe0cf;
     --serif: "Spectral", Georgia, serif;
     --sans: "Inter", system-ui, sans-serif;
   }
@@ -26,35 +26,51 @@
   button:disabled { opacity: 0.45; cursor: default; }
 
   /* ---------- scene ---------- */
-  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; transition: filter 0.8s; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #tint { position: fixed; inset: 0; pointer-events: none; z-index: 1; transition: background 1.2s; }
+  #tint.mara { background: radial-gradient(ellipse at 20% 70%, rgba(255,150,60,0.08), transparent 55%); }
+  #tint.teo  { background: linear-gradient(180deg, rgba(60,110,160,0.06), rgba(20,40,70,0.08)); }
+  #tint.sela { background: linear-gradient(180deg, rgba(40,140,120,0.05), rgba(10,40,35,0.10)); }
   body.shaky #scene { animation: wobble 5s infinite; }
   body.breaking #scene { animation: wobble 1.6s infinite; filter: saturate(0.6) contrast(1.15); }
-  body.breaking::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
-    background: radial-gradient(ellipse at center, transparent 40%, rgba(160,20,20,0.35)); animation: pulse 2.4s infinite; }
+  body.hot::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(170,20,20,0.38)); animation: pulse 2.4s infinite; }
   @keyframes wobble { 0%,92%,100% { transform: none; } 94% { transform: translateX(-3px) skewX(0.4deg); filter: hue-rotate(14deg); } 96% { transform: translateX(3px); } }
-  @keyframes pulse { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
-
+  @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
   #agent { position: fixed; right: -3vw; bottom: 0; height: 58vh; z-index: 2; pointer-events: none; }
-
   .ui { position: fixed; z-index: 5; }
 
   /* ---------- HUD plate (top-left) ---------- */
-  #hud { top: 0; left: 3vw; width: 230px; padding: 14px 18px 10px;
-    background: linear-gradient(180deg, rgba(40,48,55,0.92), rgba(22,28,33,0.92));
-    clip-path: polygon(0 0, 100% 0, 100% 72%, 88% 100%, 0 100%);
-    border-bottom: 1px solid var(--edge); }
-  .hud-row { display: grid; grid-template-columns: 1fr 1px 1fr; align-items: end; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 6px 0; }
-  .hud-sep { background: var(--edge); height: 100%; }
+  #hud { top: 0; left: 3vw; width: 240px; padding: 14px 18px 10px;
+    background: linear-gradient(180deg, rgba(40,48,55,0.94), rgba(22,28,33,0.94));
+    clip-path: polygon(0 0, 100% 0, 100% 74%, 88% 100%, 0 100%); }
+  .hud-row { display: grid; grid-template-columns: 1fr 1px 1fr; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 6px 0; }
+  .hud-sep { background: var(--edge); }
   .hud-cell { padding: 0 10px; }
   .hud-cell .k { font-size: 20px; font-weight: 300; }
-  .hud-cell .v { font-size: 24px; text-align: right; font-weight: 400; }
+  .hud-cell .v { font-size: 24px; text-align: right; }
+  .hud-cell .v small { font-size: 14px; color: var(--dim); }
   #hud .toggle { display: block; margin: 6px auto 0; width: 34px; height: 14px; background: none; border: none; padding: 0; }
   #hud .toggle svg { transition: transform 0.25s; }
   #hud.open .toggle svg { transform: rotate(180deg); }
-  #hudMore { display: none; font-size: 13px; padding: 8px 2px 4px; color: var(--dim); line-height: 1.5; }
+  #hudMore { display: none; font-size: 13px; padding: 8px 2px 4px; color: var(--dim); line-height: 1.55; }
   #hud.open #hudMore { display: block; }
-  .lvl-stable { color: #8fe0cf; } .lvl-shaky { color: var(--amber); } .lvl-breaking { color: var(--red); }
-  #hudMore .c { color: var(--red); }
+  .meter { height: 4px; background: rgba(255,255,255,0.1); margin: 2px 0 6px; }
+  .meter > div { height: 100%; transition: width 0.5s; }
+  .lvl-stable { color: var(--teal); } .lvl-shaky { color: var(--amber); } .lvl-breaking { color: var(--red); }
+  .bad { color: var(--red); }
+
+  /* ---------- witness tabs (top centre) ---------- */
+  #witnesses { top: 22px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+  .wtab { min-width: 150px; padding: 8px 14px 9px; text-align: left; background: var(--glass); border: 1px solid var(--edge);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 4px; }
+  .wtab .n { font-size: 17px; display: flex; align-items: center; gap: 6px; }
+  .wtab .l { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.1em; color: var(--dim); text-transform: uppercase; margin-top: 1px; }
+  .wtab .s { height: 3px; background: rgba(255,255,255,0.1); margin-top: 7px; }
+  .wtab .s > div { height: 100%; background: var(--amber); }
+  .wtab.active { border-color: var(--warm); box-shadow: 0 0 18px rgba(255,170,90,0.2); }
+  .wtab.locked { opacity: 0.55; }
+  .wtab.off .n { text-decoration: line-through; color: var(--red); }
 
   /* ---------- top-right square buttons ---------- */
   #corner { top: 26px; right: 2.5vw; display: flex; gap: 10px; }
@@ -63,84 +79,128 @@
   .sq svg { stroke: #2b2116; }
 
   /* ---------- pills (right) ---------- */
-  #pills { right: 15vw; top: 37vh; display: flex; flex-direction: column; gap: 10px; }
-  .pill { min-width: 88px; padding: 7px 20px; font-size: 18px; border-radius: 999px;
+  #pills { right: 15vw; top: 30vh; display: flex; flex-direction: column; gap: 10px; }
+  .pill { position: relative; min-width: 92px; padding: 7px 20px; font-size: 18px; border-radius: 999px;
     background: linear-gradient(180deg, rgba(220,230,235,0.30), rgba(120,135,145,0.22));
     border: 1px solid rgba(255,255,255,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
   .pill:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255,214,160,0.40), rgba(150,120,90,0.28)); }
   .pill.gap { margin-top: 16px; }
+  .pill.report { border-color: rgba(255,181,101,0.9); }
+  .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px;
+    background: var(--warm); color: #2b1a08; font: 600 11px/20px var(--sans); }
 
   /* ---------- frame (dialogue + modals) ---------- */
   .frame { background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
     box-shadow: inset 0 0 0 4px rgba(255,255,255,0.04); }
-  #dialogue { left: 50%; transform: translateX(-50%); bottom: 182px; width: min(640px, 92vw); padding: 16px 22px 14px; }
-  .speaker { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--warm); font-family: var(--sans); margin-bottom: 6px; }
+  #dialogue { left: 50%; transform: translateX(-50%); bottom: 182px; width: min(660px, 92vw); padding: 16px 22px 14px; }
+  .speaker { font-size: 12.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--warm); font-family: var(--sans); margin-bottom: 6px; display: flex; gap: 10px; align-items: center; }
+  .speaker .where { color: var(--dim); }
+  .speaker .mood { margin-left: auto; font-size: 10px; padding: 1px 7px; border: 1px solid var(--amber); color: var(--amber); }
+  .speaker .mood.off { border-color: var(--red); color: var(--red); }
   #line { font-size: 18px; line-height: 1.45; min-height: 52px; max-height: 120px; overflow-y: auto; }
   #line.system { color: var(--dim); font-size: 16px; }
-  #line.error { color: var(--red); }
+  #line.error { color: var(--red); font-size: 16px; }
   #log { display: none; max-height: 34vh; overflow-y: auto; border-bottom: 1px solid var(--edge); margin-bottom: 10px; padding-bottom: 8px; font-size: 15px; line-height: 1.45; }
   #dialogue.showlog #log { display: block; }
   #log p { margin: 0 0 8px; } #log .who { font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; color: var(--dim); }
   #log .npc .who { color: var(--warm); } #log .sys { color: var(--dim); font-style: italic; }
   form.ask { display: flex; gap: 10px; margin-top: 12px; }
-  input, textarea { flex: 1; font-family: var(--serif); font-size: 16px; color: var(--ink); background: rgba(0,0,0,0.35);
+  input, textarea, select { flex: 1; font-family: var(--serif); font-size: 16px; color: var(--ink); background: rgba(0,0,0,0.35);
     border: 1px solid var(--edge); padding: 9px 12px; outline: none; }
-  input:focus, textarea:focus { border-color: var(--warm); }
+  select { width: 100%; }
+  select option { background: #151b20; }
+  input:focus, textarea:focus, select:focus { border-color: var(--warm); }
   textarea { width: 100%; min-height: 84px; resize: vertical; }
   .btn { padding: 8px 16px; font-size: 15px; background: rgba(255,181,101,0.16); border: 1px solid rgba(255,181,101,0.6); }
   .btn:hover:not(:disabled) { background: rgba(255,181,101,0.3); }
   .btn.ghost { background: transparent; border-color: var(--edge); }
   .btn.danger { border-color: rgba(255,107,94,0.6); background: rgba(255,107,94,0.12); }
+  .cost { font-family: var(--sans); font-size: 11px; color: var(--dim); }
   .thinking { color: var(--dim); font-style: italic; }
 
   /* ---------- memory cards ---------- */
-  #cards { left: 50%; transform: translateX(-50%); bottom: 14px; display: flex; gap: 10px; max-width: 96vw; overflow-x: auto; padding: 6px 4px 4px; }
-  .card { position: relative; flex: 0 0 auto; width: 116px; height: 152px; padding: 0; border: 1px solid var(--edge);
-    background: linear-gradient(180deg, rgba(52,62,70,0.78), rgba(18,24,29,0.86));
+  #cards { left: 50%; transform: translateX(-50%); bottom: 14px; display: flex; gap: 10px; max-width: 96vw; overflow-x: auto; padding: 8px 4px 4px; }
+  .card { position: relative; flex: 0 0 auto; width: 112px; height: 150px; padding: 0; border: 1px solid var(--edge);
+    background: linear-gradient(180deg, rgba(52,62,70,0.80), rgba(18,24,29,0.88));
     border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     box-shadow: 0 8px 22px rgba(0,0,0,0.5); transition: transform 0.2s, border-color 0.3s, box-shadow 0.3s; }
   .card:hover:not(:disabled) { transform: translateY(-8px); }
   .card .num { position: absolute; top: 6px; right: 9px; font-size: 13px; color: var(--dim); }
-  .card svg { margin-top: 30px; width: 56px; height: 56px; stroke: #f1f4f5; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: filter 0.3s, stroke 0.3s; }
+  .card svg { margin-top: 30px; width: 54px; height: 54px; stroke: #f1f4f5; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: filter 0.3s, stroke 0.3s; }
   .card .ttl { font-size: 15px; padding: 0 6px 12px; text-align: center; line-height: 1.15; }
   .card .flags { position: absolute; top: 7px; left: 8px; display: flex; gap: 4px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; }
   .dot.alt { background: var(--amber); } .dot.con { background: var(--red); }
-  .card.recalled { border-color: rgba(255,181,101,0.85); box-shadow: 0 0 26px rgba(255,170,90,0.35), 0 8px 22px rgba(0,0,0,0.5); }
+  .card.sealed { background: repeating-linear-gradient(135deg, rgba(30,36,42,0.9) 0 8px, rgba(24,30,35,0.9) 8px 16px); }
+  .card.sealed svg { stroke: rgba(233,238,240,0.35); }
+  .card.sealed .ttl, .card.sealed .num { color: rgba(233,238,240,0.4); }
+  .card.recalled { border-color: rgba(255,181,101,0.9); box-shadow: 0 0 26px rgba(255,170,90,0.35), 0 8px 22px rgba(0,0,0,0.5); }
   .card.recalled svg { stroke: #ffd7a3; filter: drop-shadow(0 0 6px rgba(255,190,110,0.95)); }
+  .card.fresh { animation: surface 1.2s ease-out; }
+  @keyframes surface { 0% { transform: translateY(14px) scale(0.92); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
   .card.conflict { border-color: rgba(255,107,94,0.85); }
   .card.conflict svg { animation: flick 2.2s infinite; }
-  @keyframes flick { 0%,88%,100% { opacity: 1; } 90% { opacity: 0.35; transform: translateX(1px); } 93% { opacity: 1; } }
+  @keyframes flick { 0%,88%,100% { opacity: 1; } 90% { opacity: 0.35; } 93% { opacity: 1; } }
+
+  /* ---------- toast ---------- */
+  #toast { top: 96px; left: 50%; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; transition: opacity 0.35s, transform 0.35s;
+    padding: 9px 18px; background: rgba(255,181,101,0.16); border: 1px solid rgba(255,181,101,0.7); font-size: 15px; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* ---------- modal ---------- */
-  #overlay { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(5,8,10,0.55); }
+  #overlay { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(5,8,10,0.6); }
   #overlay.show { display: grid; }
-  #modal { width: min(520px, 92vw); padding: 22px 26px 20px; }
-  #modal h2 { margin: 0 0 4px; font-weight: 400; font-size: 26px; }
+  #modal { width: min(540px, 92vw); max-height: 88vh; overflow-y: auto; padding: 22px 26px 20px; }
+  #modal.wide { width: min(900px, 94vw); }
+  #modal h2 { margin: 0 0 4px; font-weight: 400; font-size: 27px; }
   #modal .sub { font-family: var(--sans); font-size: 11px; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; }
+  #modal .sub.renn { color: var(--red); }
   #modal .body { margin: 14px 0 16px; font-size: 17px; line-height: 1.55; }
+  #modal .body p { margin: 0 0 10px; }
   #modal .facts { font-family: var(--sans); font-size: 12px; color: var(--dim); margin-top: 8px; }
   #modal .tags { display: flex; gap: 6px; margin-top: 8px; }
   .tag { font-family: var(--sans); font-size: 10px; letter-spacing: 0.12em; padding: 2px 7px; border: 1px solid; }
   .tag.alt { color: var(--amber); } .tag.con { color: var(--red); } .tag.rec { color: var(--warm); }
-  .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+  .actions .cost { margin-right: auto; }
+  .transmission { border-left: 2px solid var(--red); padding-left: 14px; font-style: italic; }
 
-  @media (max-width: 760px) {
-    #hud { left: 0; width: 200px; }
-    #pills { right: 3vw; top: 22vh; } .pill { font-size: 15px; min-width: 72px; padding: 6px 14px; }
-    #dialogue { bottom: 176px; }
+  /* evidence board */
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin: 16px 0;
+    padding: 18px; background: rgba(70,52,34,0.35); border: 1px solid rgba(255,200,140,0.15); }
+  .note { position: relative; background: #e9e1cf; color: #2a241c; padding: 16px 14px 12px; box-shadow: 0 6px 14px rgba(0,0,0,0.45); }
+  .note:nth-child(3n) { transform: rotate(-1.4deg); } .note:nth-child(3n+1) { transform: rotate(1deg); } .note:nth-child(3n+2) { transform: rotate(-0.4deg); }
+  .note::before { content: ""; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+    background: #c9a45c; box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
+  .note.renn::before { background: #d6453b; }
+  .note h4 { margin: 0 0 6px; font: 500 22px/1.1 "Caveat", cursive; }
+  .note p { margin: 0; font-size: 14px; line-height: 1.4; }
+  .note .src { margin-top: 8px; font: 11px var(--sans); letter-spacing: 0.08em; color: #7b6d58; text-transform: uppercase; }
+  .empty { color: var(--dim); font-style: italic; grid-column: 1 / -1; }
+
+  /* report */
+  .q { margin-bottom: 14px; } .q label { display: block; margin-bottom: 6px; font-size: 16px; }
+
+  @media (max-width: 860px) {
+    #hud { left: 0; width: 200px; padding: 10px 12px 8px; }
+    .hud-cell .k { font-size: 16px; } .hud-cell .v { font-size: 20px; }
+    #witnesses { top: auto; bottom: 330px; left: 0; transform: none; width: 100vw; overflow-x: auto; padding: 0 10px; }
+    .wtab { min-width: 118px; }
+    #corner { top: 12px; }
+    #pills { right: 3vw; top: 14vh; } .pill { font-size: 15px; min-width: 74px; padding: 6px 14px; }
+    #dialogue { bottom: 172px; }
     #cards { left: 0; transform: none; max-width: 100vw; padding-left: 10px; }
     .card { width: 98px; height: 136px; } .card svg { width: 46px; height: 46px; }
-    #agent { height: 34vh; }
+    #agent { height: 30vh; }
   }
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
+<div id="tint"></div>
 
-<!-- foreground: the agent, seen from behind -->
 <svg id="agent" viewBox="0 0 400 520" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
   <defs>
     <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1">
@@ -150,32 +210,27 @@
       <stop offset="0" stop-color="rgba(255,190,130,0.45)"/><stop offset="1" stop-color="rgba(255,190,130,0)"/>
     </linearGradient>
   </defs>
-  <!-- hood + shoulders, seen from behind, head turned slightly left -->
-  <path d="M30,520 C34,440 66,372 132,336 C150,326 160,318 162,304
-           C140,282 128,246 132,206 C136,150 166,104 206,88 C226,80 244,84 256,96
-           C286,124 298,176 292,230 C288,262 278,288 266,304 C270,320 284,330 306,342
-           C362,372 392,440 400,520 Z" fill="url(#coat)"/>
-  <!-- warm rim light from the city on the left edge -->
-  <path d="M132,336 C150,326 160,318 162,304 C140,282 128,246 132,206 C136,150 166,104 206,88"
-        fill="none" stroke="url(#rim)" stroke-width="3"/>
-  <!-- hood seam and fold -->
+  <path d="M30,520 C34,440 66,372 132,336 C150,326 160,318 162,304 C140,282 128,246 132,206 C136,150 166,104 206,88 C226,80 244,84 256,96
+           C286,124 298,176 292,230 C288,262 278,288 266,304 C270,320 284,330 306,342 C362,372 392,440 400,520 Z" fill="url(#coat)"/>
+  <path d="M132,336 C150,326 160,318 162,304 C140,282 128,246 132,206 C136,150 166,104 206,88" fill="none" stroke="url(#rim)" stroke-width="3"/>
   <path d="M206,92 C196,150 200,230 222,300" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
   <path d="M172,330 C210,352 252,350 284,330" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="2"/>
-  <!-- bureau ID tag hanging off the shoulder -->
   <rect x="300" y="352" width="16" height="44" rx="2" fill="rgba(215,210,200,0.55)" transform="rotate(6 308 374)"/>
 </svg>
 
 <div class="ui" id="hud">
   <div class="hud-row">
-    <div class="hud-cell"><div class="k">Stability</div><div class="v" id="stab">--</div></div>
+    <div class="hud-cell"><div class="k">Night</div><div class="v" id="night">1</div></div>
     <div class="hud-sep"></div>
-    <div class="hud-cell"><div class="k">Edits</div><div class="v" id="edits">0</div></div>
+    <div class="hud-cell"><div class="k">Hours</div><div class="v" id="hours">12</div></div>
   </div>
   <div id="hudMore"></div>
   <button class="toggle" id="hudToggle" aria-label="Show details">
     <svg width="34" height="12" viewBox="0 0 34 12"><path d="M2 1 L17 11 L32 1 Z" fill="rgba(233,238,240,0.75)"/></svg>
   </button>
 </div>
+
+<div class="ui" id="witnesses"></div>
 
 <div class="ui" id="corner">
   <button class="sq gold" id="briefBtn" title="Case briefing" aria-label="Case briefing">
@@ -189,15 +244,19 @@
 <div class="ui" id="pills">
   <button class="pill" id="talkBtn">Talk</button>
   <button class="pill" id="plantBtn">Plant</button>
-  <button class="pill gap" id="logBtn">Log</button>
+  <button class="pill" id="boardBtn">Board<span class="badge" id="clueCount" hidden>0</span></button>
+  <button class="pill" id="logBtn">Log</button>
+  <button class="pill gap report" id="reportBtn">Report</button>
 </div>
+
+<div class="ui" id="toast"></div>
 
 <div class="ui frame" id="dialogue">
   <div id="log"></div>
-  <div class="speaker" id="speaker">Case 7-E</div>
+  <div class="speaker"><span id="speaker">Case 7-E</span><span class="where" id="where"></span><span class="mood" id="mood" hidden></span></div>
   <div id="line" class="system"></div>
   <form class="ask" id="askForm" autocomplete="off">
-    <input id="askInput" maxlength="300" placeholder="Ask Mara something…">
+    <input id="askInput" maxlength="300" placeholder="Ask a question…">
     <button class="btn" id="askBtn" type="submit">Ask</button>
   </form>
 </div>
@@ -209,105 +268,311 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let sessionId = null, current = null, busy = false;
-const chatLog = [];  // dialogue log
+const chatLog = [];
+const modalQueue = [];      // modals waiting to be shown (Renn messages, endings…)
+let lastRevealed = new Set();
 
-/* =================== rainy city (canvas) =================== */
+/* =================== scenes (canvas) =================== */
+// Each location is drawn once into its own canvas; the rain is drawn on top every frame.
 const canvas = $("scene"), ctx = canvas.getContext("2d");
-let city = null, drops = [], W = 0, H = 0;
+let scenes = {}, drops = [], W = 0, H = 0, DPR = 1;
+let bgKey = "mara", prevBgKey = null, fadeStart = 0;
+const FADE_MS = 900;
 
 function rand(a, b) { return a + Math.random() * (b - a); }
-
-function buildCity() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  city = document.createElement("canvas");
-  city.width = W * dpr; city.height = H * dpr;
-  const c = city.getContext("2d");
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  // sky: dark, hazy
-  const sky = c.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, "#0e1317"); sky.addColorStop(0.5, "#1f272e"); sky.addColorStop(1, "#0b0f12");
-  c.fillStyle = sky; c.fillRect(0, 0, W, H);
-
-  // three layers of towers: far (foggy) -> near (dark). Each tower has its own "occupancy",
-  // so some are nearly dark and a few are busy, like a real city at 2am.
-  const layers = [
-    { base: H * 0.66, minH: H * 0.40, maxH: H * 0.80, minW: 45, maxW: 110, col: "#242d34", occ: 0.05, fog: 0.50 },
-    { base: H * 0.80, minH: H * 0.38, maxH: H * 0.78, minW: 70, maxW: 170, col: "#161d22", occ: 0.09, fog: 0.28 },
-    { base: H * 1.02, minH: H * 0.40, maxH: H * 0.90, minW: 130, maxW: 280, col: "#0c1115", occ: 0.12, fog: 0.0 },
-  ];
+function lerp(a, b, t) { return a + (b - a) * t; }
+function layer() {
+  const cv = document.createElement("canvas");
+  cv.width = W * DPR; cv.height = H * DPR;
+  const c = cv.getContext("2d"); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  return [cv, c];
+}
+function glowAt(c, x, y, r, rgba) {
+  const g = c.createRadialGradient(x, y, 2, x, y, r);
+  g.addColorStop(0, rgba); g.addColorStop(1, rgba.replace(/[\d.]+\)$/, "0)"));
+  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function sky(c, top, mid, bottom) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, top); g.addColorStop(0.5, mid); g.addColorStop(1, bottom);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
+// rows of towers with lit windows; warm = share of amber windows
+function towers(c, layers, warmShare = 0.7) {
   layers.forEach((L, li) => {
-    let x = -rand(0, 60);
-    while (x < W + 40) {
+    let x = (L.x0 ?? 0) - rand(0, 60);
+    const x1 = L.x1 ?? W + 40;
+    while (x < x1) {
       const w = rand(L.minW, L.maxW), h = rand(L.minH, L.maxH), top = L.base - h;
       c.fillStyle = L.col; c.fillRect(x, top, w, h);
       if (Math.random() < 0.5) c.fillRect(x + w * rand(0.2, 0.6), top - rand(8, 26), rand(8, 22), 30);
       if (Math.random() < 0.35) c.fillRect(x + w * rand(0.5, 0.9), top - rand(30, 80), 2, 80);
-      // floor lines on near towers
       if (li > 0) { c.fillStyle = "rgba(255,255,255,0.025)"; for (let y = top + 16; y < L.base; y += 18) c.fillRect(x, y, w, 1); }
-      // windows: occupancy varies per tower
       const occ = Math.random() < 0.25 ? L.occ * 4 : L.occ * rand(0.1, 1);
       const cols = Math.floor(w / 13), rows = Math.floor(h / 18);
       for (let r = 1; r < rows; r++) for (let q = 1; q < cols; q++) {
         if (Math.random() < occ) {
-          const warm = Math.random() < 0.7;
+          const warm = Math.random() < warmShare;
           c.fillStyle = warm ? `rgba(255,${rand(165,200)|0},${rand(95,130)|0},${rand(0.3,0.8) * (1 - L.fog)})`
                              : `rgba(175,210,230,${rand(0.2,0.5) * (1 - L.fog)})`;
-          const wide = Math.random() < 0.15 ? 2 : 1;   // sometimes a whole lit room
+          const wide = Math.random() < 0.15 ? 2 : 1;
           c.fillRect(x + q * 13 - 4, top + r * 18 + 3, 7 * wide + (wide - 1) * 6, 9);
         }
       }
-      x += w + rand(2, 26) * (li === 2 ? 0.3 : 1);
+      x += w + rand(2, 26) * (li === layers.length - 1 ? 0.3 : 1);
     }
     if (L.fog) {
       const f = c.createLinearGradient(0, H * 0.1, 0, L.base);
-      f.addColorStop(0, `rgba(40,50,58,${L.fog * 0.15})`); f.addColorStop(1, `rgba(52,62,70,${L.fog})`);
+      f.addColorStop(0, `rgba(${L.fogRGB || "40,50,58"},${L.fog * 0.15})`); f.addColorStop(1, `rgba(${L.fogRGB || "52,62,70"},${L.fog})`);
       c.fillStyle = f; c.fillRect(0, 0, W, L.base);
     }
   });
+}
+function finish(c, mistRGB = "90,105,115") {
+  const mist = c.createLinearGradient(0, H * 0.45, 0, H * 0.8);
+  mist.addColorStop(0, `rgba(${mistRGB},0)`); mist.addColorStop(0.6, `rgba(${mistRGB},0.10)`); mist.addColorStop(1, `rgba(${mistRGB},0)`);
+  c.fillStyle = mist; c.fillRect(0, H * 0.45, W, H * 0.35);
+  const street = c.createLinearGradient(0, H * 0.75, 0, H);
+  street.addColorStop(0, "rgba(0,0,0,0)"); street.addColorStop(1, "rgba(3,5,7,0.9)");
+  c.fillStyle = street; c.fillRect(0, H * 0.7, W, H * 0.3);
+  const v = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.55)");
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+}
 
-  // Mara's noodle stall: warm shopfront on the left, visible above the dialogue
+// a flat face seen in perspective, with optional grid lines (wall panels / drawers)
+function block(c, xOut, yTopOut, yBotOut, xIn, yTopIn, yBotIn, near, far, rows = 8, cols = 14, grid = "rgba(255,255,255,0.05)", handles = null) {
+  const g = c.createLinearGradient(xOut, 0, xIn, 0);
+  g.addColorStop(0, near); g.addColorStop(1, far);
+  c.fillStyle = g; c.beginPath(); c.moveTo(xOut, yTopOut); c.lineTo(xIn, yTopIn); c.lineTo(xIn, yBotIn); c.lineTo(xOut, yBotOut); c.fill();
+  c.strokeStyle = grid; c.lineWidth = 1;
+  for (let k = 1; k < rows; k++) {
+    c.beginPath(); c.moveTo(xOut, lerp(yTopOut, yBotOut, k / rows)); c.lineTo(xIn, lerp(yTopIn, yBotIn, k / rows)); c.stroke();
+  }
+  const ts = [];
+  for (let j = 1; j < cols; j++) ts.push(1 - Math.pow(1 - j / cols, 2.2));
+  ts.forEach(t => {
+    const x = lerp(xOut, xIn, t);
+    c.beginPath(); c.moveTo(x, lerp(yTopOut, yTopIn, t)); c.lineTo(x, lerp(yBotOut, yBotIn, t)); c.stroke();
+  });
+  if (handles) {   // a small handle in the middle of each drawer
+    const edges = [0, ...ts, 1];
+    for (let j = 0; j < edges.length - 1; j++) {
+      const t = (edges[j] + edges[j + 1]) / 2, x = lerp(xOut, xIn, t), sc = 1 - t * 0.85;
+      const top = lerp(yTopOut, yTopIn, t), bot = lerp(yBotOut, yBotIn, t);
+      for (let k = 0; k < rows; k++) {
+        c.fillStyle = handles; c.fillRect(x - 4 * sc, lerp(top, bot, (k + 0.4) / rows), 8 * sc + 1, Math.max(1, 2 * sc));
+      }
+    }
+  }
+}
+
+/* ---- Mara: the noodle stall in the city ---- */
+function drawMara(c) {
+  sky(c, "#0e1317", "#1f272e", "#0b0f12");
+  towers(c, [
+    { base: H * 0.66, minH: H * 0.40, maxH: H * 0.80, minW: 45, maxW: 110, col: "#242d34", occ: 0.05, fog: 0.50 },
+    { base: H * 0.80, minH: H * 0.38, maxH: H * 0.78, minW: 70, maxW: 170, col: "#161d22", occ: 0.09, fog: 0.28 },
+    { base: H * 1.02, minH: H * 0.40, maxH: H * 0.90, minW: 130, maxW: 280, col: "#0c1115", occ: 0.12, fog: 0.0 },
+  ]);
   const sw = Math.max(130, W * 0.12), sh = Math.max(64, H * 0.10);
   const sx = Math.max(16, W * 0.06), sy = H * 0.40;
-  const gx = sx + sw / 2, gy = sy + sh, R = sw * 1.7;
-  const glow = c.createRadialGradient(gx, gy, 10, gx, gy, R);
-  glow.addColorStop(0, "rgba(255,160,70,0.40)"); glow.addColorStop(1, "rgba(255,160,70,0)");
-  c.fillStyle = glow; c.fillRect(gx - R, gy - R, R * 2, R * 2);
+  glowAt(c, sx + sw / 2, sy + sh, sw * 1.7, "rgba(255,160,70,0.40)");
   const shop = c.createLinearGradient(0, sy, 0, sy + sh);
   shop.addColorStop(0, "#ffd294"); shop.addColorStop(1, "#a85a22");
   c.fillStyle = shop; c.fillRect(sx, sy, sw, sh);
   c.fillStyle = "rgba(40,20,10,0.5)";
   for (let i = 1; i < 5; i++) c.fillRect(sx + (sw / 5) * i, sy, 2, sh);
   c.fillRect(sx, sy + sh * 0.5, sw, 2);
-  c.fillStyle = "rgba(30,18,10,0.85)"; c.fillRect(sx + sw * 0.55, sy + sh * 0.25, sw * 0.08, sh * 0.75); // a figure at the counter
+  c.fillStyle = "rgba(30,18,10,0.85)"; c.fillRect(sx + sw * 0.55, sy + sh * 0.25, sw * 0.08, sh * 0.75);
   c.beginPath(); c.arc(sx + sw * 0.59, sy + sh * 0.2, sh * 0.09, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#0b1014"; c.fillRect(sx - 10, sy - 9, sw + 20, 11);   // awning
+  c.fillStyle = "#0b1014"; c.fillRect(sx - 10, sy - 9, sw + 20, 11);
+  // string lights under the awning
+  for (let i = 0; i < 9; i++) glowAt(c, sx - 4 + i * (sw + 8) / 8, sy + 4, 6, "rgba(255,200,120,0.9)");
+  // steam from the pots
+  for (let i = 0; i < 7; i++) glowAt(c, sx + sw * rand(0.2, 0.7), sy - rand(10, 60), rand(14, 30), "rgba(200,205,210,0.10)");
+  finish(c);
+}
 
-  // low mist + wet street
-  const mist = c.createLinearGradient(0, H * 0.45, 0, H * 0.8);
-  mist.addColorStop(0, "rgba(90,105,115,0)"); mist.addColorStop(0.6, "rgba(90,105,115,0.10)"); mist.addColorStop(1, "rgba(90,105,115,0)");
-  c.fillStyle = mist; c.fillRect(0, H * 0.45, W, H * 0.35);
-  const street = c.createLinearGradient(0, H * 0.75, 0, H);
-  street.addColorStop(0, "rgba(0,0,0,0)"); street.addColorStop(1, "rgba(3,5,7,0.9)");
-  c.fillStyle = street; c.fillRect(0, H * 0.7, W, H * 0.3);
-  // vignette
-  const v = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.max(W, H) * 0.8);
-  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.55)");
-  c.fillStyle = v; c.fillRect(0, 0, W, H);
+/* ---- Teo: the east gate, two walls narrowing to the cut gap ---- */
+function drawTeo(c) {
+  sky(c, "#0f151a", "#222c33", "#0b1013");
+  const vx = W * 0.64, vy = H * 0.50, gapL = vx - 18, gapR = vx + 40;
+  // far towers between the walls
+  towers(c, [
+    { base: vy + H * 0.02, minH: H * 0.25, maxH: H * 0.48, minW: 40, maxW: 90, col: "#253037", occ: 0.04, fog: 0.5, x0: W * 0.45, x1: W * 0.85 },
+  ], 0.4);
+  const topL = vy - H * 0.12, botL = vy + H * 0.04, topR = vy - H * 0.13;
+  // ground
+  const gr = c.createLinearGradient(0, vy, 0, H);
+  gr.addColorStop(0, "#26313a"); gr.addColorStop(0.4, "#141a1f"); gr.addColorStop(1, "#090c0f");
+  c.fillStyle = gr; c.beginPath(); c.moveTo(0, H * 0.86); c.lineTo(gapL, botL); c.lineTo(gapR, botL); c.lineTo(W, H * 0.86); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  // the far end: a dark slab with the bright cut
+  c.fillStyle = "#1f282e"; c.fillRect(gapL, vy - H * 0.06, gapR - gapL, H * 0.10);
+  glowAt(c, vx + 10, vy, H * 0.12, "rgba(210,230,245,0.35)");
+  c.fillStyle = "rgba(225,238,248,0.9)"; c.fillRect(vx + 8, vy - H * 0.06, 5, H * 0.10);
+  block(c, 0, -10, H * 0.86, gapL, topL, botL, "#11171b", "#232d34");
+  block(c, W, -10, H * 0.86, gapR, topR, botL, "#0e1418", "#212a31");
+  // floodlights along the left wall, with cones and reflections on the wet ground
+  [0.22, 0.45, 0.62, 0.76].forEach((t, i) => {
+    const x = lerp(0, gapL, t), y = lerp(lerp(-10, topL, t), lerp(H * 0.86, botL, t), 0.3);
+    const s = 1 - t * 0.8;
+    const cone = c.createLinearGradient(0, y, 0, y + H * 0.35 * s);
+    cone.addColorStop(0, "rgba(220,235,250,0.16)"); cone.addColorStop(1, "rgba(220,235,250,0)");
+    c.fillStyle = cone; c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x + 6, y); c.lineTo(x + 60 * s, y + H * 0.35 * s); c.lineTo(x - 40 * s, y + H * 0.35 * s); c.fill();
+    glowAt(c, x, y, 26 * s + 6, "rgba(225,238,250,0.55)");
+    c.fillStyle = "#f2f7fb"; c.fillRect(x - 5 * s - 1, y - 2, 12 * s + 2, 4 * s + 1);
+    const ry = lerp(H * 0.86, botL, t) + H * 0.06 * s;
+    const ref = c.createLinearGradient(0, ry, 0, ry + H * 0.12 * s);
+    ref.addColorStop(0, "rgba(210,225,240,0.10)"); ref.addColorStop(1, "rgba(210,225,240,0)");
+    c.fillStyle = ref; c.fillRect(x + 8 * s, ry, 6 * s + 2, H * 0.12 * s);
+    if (i === 0) { c.fillStyle = "#11171b"; c.fillRect(x - 2, y, 3, H * 0.86 - y - H * 0.18); }
+  });
+  // chain-link fence across the road
+  const fy = H * 0.60, fh = H * 0.12, fx0 = W * 0.30, fx1 = W * 0.86;
+  c.strokeStyle = "rgba(170,185,195,0.16)";
+  for (let x = fx0; x < fx1; x += 12) { c.beginPath(); c.moveTo(x, fy); c.lineTo(x + 12, fy + fh); c.moveTo(x + 12, fy); c.lineTo(x, fy + fh); c.stroke(); }
+  c.fillStyle = "#1c2328";
+  for (let x = fx0; x <= fx1; x += (fx1 - fx0) / 7) c.fillRect(x, fy - 6, 3, fh + 6);
+  c.fillRect(fx0, fy - 6, fx1 - fx0, 2);
+  // concrete barriers with faded stripes
+  for (let x = fx0 - W * 0.02; x < fx1; x += W * 0.085) {
+    const bw = W * 0.065, bh = H * 0.045, by = fy + fh - bh * 0.4;
+    c.fillStyle = "#3b4246"; c.fillRect(x, by, bw, bh);
+    c.fillStyle = "#4a5256"; c.fillRect(x, by, bw, 3);
+    for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? "rgba(230,230,225,0.35)" : "rgba(230,150,80,0.35)"; c.fillRect(x + k * bw / 6, by + bh * 0.7, bw / 6, bh * 0.3); }
+  }
+  // the guard booth with its warm window
+  const bx = W * 0.10, by = H * 0.52, bw = Math.max(120, W * 0.12), bh = H * 0.22;
+  glowAt(c, bx + bw * 0.6, by + bh, bw * 1.3, "rgba(255,170,90,0.28)");
+  c.fillStyle = "#3a4349"; c.fillRect(bx, by, bw, bh);
+  c.fillStyle = "#283035"; c.fillRect(bx - 6, by - 10, bw + 12, 12);
+  c.fillStyle = "#1a2024"; c.fillRect(bx + bw * 0.3, by - 22, 14, 12);           // little camera / light on the roof
+  const win = c.createLinearGradient(0, by + bh * 0.22, 0, by + bh * 0.7);
+  win.addColorStop(0, "#ffcf8c"); win.addColorStop(1, "#b0642a");
+  c.fillStyle = win; c.fillRect(bx + bw * 0.42, by + bh * 0.22, bw * 0.48, bh * 0.42);
+  c.fillStyle = "rgba(40,22,10,0.45)"; c.fillRect(bx + bw * 0.66, by + bh * 0.22, 2, bh * 0.42);
+  c.fillStyle = "#8a6a45"; c.fillRect(bx + bw * 0.08, by + bh * 0.25, bw * 0.24, bh * 0.75);  // open door, dim light
+  c.fillStyle = "#2c3338"; c.fillRect(bx + bw * 0.4, by + bh * 0.68, bw * 0.55, 5);            // counter ledge
+  finish(c, "120,140,160");
+}
 
-  // rain drops
+/* ---- Sela: the Bureau archive, filing rows and concrete pillars ---- */
+function drawSela(c) {
+  sky(c, "#0d1717", "#1b2828", "#080d0d");
+  towers(c, [
+    { base: H * 0.52, minH: H * 0.22, maxH: H * 0.50, minW: 50, maxW: 120, col: "#1d2a2b", occ: 0.03, fog: 0.5, fogRGB: "35,55,55", x1: W * 0.55 },
+  ], 0.35);
+  const vx = W * 0.42, vy = H * 0.52;
+  // floor
+  const fl = c.createLinearGradient(0, vy, 0, H);
+  fl.addColorStop(0, "#1f2c2b"); fl.addColorStop(0.5, "#111919"); fl.addColorStop(1, "#070b0b");
+  c.fillStyle = fl; c.fillRect(0, vy, W, H - vy);
+  // ceiling slab over the right side, with a fluorescent tube
+  c.fillStyle = "#0b1212"; c.beginPath(); c.moveTo(W * 0.48, 0); c.lineTo(W, 0); c.lineTo(W, H * 0.14); c.lineTo(W * 0.48, H * 0.05); c.fill();
+  glowAt(c, W * 0.9, H * 0.1, 90, "rgba(200,240,230,0.25)");
+  c.save(); c.translate(W * 0.9, H * 0.1); c.rotate(-0.16); c.fillStyle = "#e8fff8"; c.fillRect(-70, -2, 140, 4); c.restore();
+  // a far wall of drawers behind the pillars
+  for (let y = H * 0.14; y < H * 0.74; y += 16) for (let x = W * 0.6; x < W; x += 24) {
+    const depth = (x - W * 0.6) / (W * 0.4);
+    c.fillStyle = `rgba(${30 + depth * 20},${46 + depth * 24},${46 + depth * 22},0.95)`; c.fillRect(x, y, 21, 13);
+    c.fillStyle = "rgba(170,210,200,0.22)"; c.fillRect(x + 8, y + 6, 5, 2);
+  }
+  // concrete pillars (far to near)
+  [[0.57, 0.035, 0.58], [0.68, 0.055, 0.64], [0.86, 0.09, 0.76]].forEach(([px, pw, foot]) => {
+    const x = W * px, w = W * pw, bottom = H * foot;
+    const g = c.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, "#36443f"); g.addColorStop(0.35, "#243130"); g.addColorStop(1, "#141c1c");
+    c.fillStyle = g; c.fillRect(x, 0, w, bottom);
+    c.fillStyle = "rgba(0,0,0,0.25)"; c.fillRect(x, bottom - 4, w, 4);
+  });
+  // the desk and its amber lamp, in front of the middle pillar
+  const dx = W * 0.615, dy = H * 0.505, dw = Math.max(80, W * 0.07);
+  glowAt(c, dx + dw * 0.7, dy - 20, dw * 2.4, "rgba(255,170,80,0.35)");
+  c.fillStyle = "#5a4430"; c.fillRect(dx, dy, dw, 6);                       // desktop
+  c.fillStyle = "#3a2c20"; c.fillRect(dx + 3, dy + 6, 4, H * 0.05); c.fillRect(dx + dw - 7, dy + 6, 4, H * 0.05);
+  c.fillStyle = "#2f3a3a"; c.fillRect(dx + dw - 30, dy + 6, 24, H * 0.04);  // drawer unit
+  c.fillStyle = "#e9e2d0"; c.fillRect(dx + 8, dy - 3, 22, 3);               // papers
+  c.strokeStyle = "#1a1f1f"; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(dx + dw * 0.78, dy); c.lineTo(dx + dw * 0.72, dy - 26); c.lineTo(dx + dw * 0.84, dy - 38); c.stroke();
+  c.fillStyle = "#1a1f1f"; c.beginPath(); c.moveTo(dx + dw * 0.8, dy - 44); c.lineTo(dx + dw * 0.95, dy - 34); c.lineTo(dx + dw * 0.86, dy - 30); c.fill();
+  glowAt(c, dx + dw * 0.88, dy - 32, 14, "rgba(255,215,150,1)");
+  c.fillStyle = "#151b1b"; c.fillRect(dx - 22, dy + 2, 16, 4); c.fillRect(dx - 16, dy + 6, 3, H * 0.04);  // chair
+  // long banks of filing cabinets receding toward the back (far bank first)
+  const bank = (xOut, topOut, botOut, xIn, topIn, botIn, near, far) => {
+    c.fillStyle = "#4a5d58";   // the lit top edge
+    c.beginPath(); c.moveTo(xOut, topOut - 8); c.lineTo(xIn, topIn - 2); c.lineTo(xIn, topIn); c.lineTo(xOut, topOut); c.fill();
+    block(c, xOut, topOut, botOut, xIn, topIn, botIn, near, far, 5, 20, "rgba(5,12,12,0.6)", "rgba(190,225,215,0.45)");
+  };
+  bank(W * 0.20, H * 0.42, H * 0.62, vx + W * 0.02, vy - H * 0.07, vy + H * 0.01, "#2c3c3a", "#2a3836");
+  bank(-W * 0.02, H * 0.36, H * 0.98, vx - W * 0.03, vy - H * 0.07, vy + H * 0.02, "#33443f", "#2c3b39");
+  // lamp reflection on the wet floor
+  const ref = c.createLinearGradient(0, dy + H * 0.06, 0, dy + H * 0.22);
+  ref.addColorStop(0, "rgba(255,180,100,0.18)"); ref.addColorStop(1, "rgba(255,180,100,0)");
+  c.fillStyle = ref; c.fillRect(dx + dw * 0.6, dy + H * 0.06, 14, H * 0.16);
+  finish(c, "70,110,105");
+}
+
+function buildScenes() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const [key, draw] of [["mara", drawMara], ["teo", drawTeo], ["sela", drawSela]]) {
+    const [cv, c] = layer(); draw(c); scenes[key] = cv;
+  }
   drops = Array.from({ length: Math.round(W * H / 4500) }, () => ({
     x: rand(0, W), y: rand(0, H), l: rand(10, 26), v: rand(9, 16), a: rand(0.08, 0.28),
   }));
 }
 
+/* ---- photo backgrounds per location (the drawn scenes show while they load) ---- */
+const PHOTOS = { mara: "/static/img/stall.jpg", teo: "/static/img/gate.jpg", sela: "/static/img/archive.jpg" };
+// where to frame each photo: put point (fx, fy) of the image at (tx, ty) of the screen, zoomed in a little.
+// The stall sits mid-picture, so we push it up-left, clear of the dialogue box.
+const FRAMING = { mara: { zoom: 1.4, fx: 0.40, fy: 0.62, tx: 0.20, ty: 0.42 } };
+const photos = {};
+for (const [k, src] of Object.entries(PHOTOS)) { const im = new Image(); im.src = src; photos[k] = im; }
+const photoReady = (im) => im && im.complete && im.naturalWidth > 0;
+let shade = null;
+function buildShade() {
+  // darken the bottom (cards + dialogue) and the edges so the UI stays readable
+  shade = document.createElement("canvas"); shade.width = W; shade.height = H;
+  const c = shade.getContext("2d");
+  const g = c.createLinearGradient(0, H * 0.45, 0, H);
+  g.addColorStop(0, "rgba(5,8,10,0)"); g.addColorStop(1, "rgba(5,8,10,0.78)");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const v = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.5)");
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+}
+function drawLocation(key, alpha) {
+  ctx.globalAlpha = alpha;
+  const im = photos[key];
+  if (photoReady(im)) {
+    // scale to cover the screen, keep the middle in view
+    const f = FRAMING[key] || { zoom: 1, fx: 0.5, fy: 0.5, tx: 0.5, ty: 0.5 };
+    const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * f.zoom;
+    const w = im.naturalWidth * s, h = im.naturalHeight * s;
+    const x = Math.min(0, Math.max(W - w, W * f.tx - w * f.fx));   // never leave a gap at the edges
+    const y = Math.min(0, Math.max(H - h, H * f.ty - h * f.fy));
+    ctx.drawImage(im, x, y, w, h);
+    if (!shade || shade.width !== W || shade.height !== H) buildShade();
+    ctx.drawImage(shade, 0, 0, W, H);
+  } else {
+    ctx.drawImage(scenes[key], 0, 0, W, H);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function setScene(key) {
+  if (key && key !== bgKey && scenes[key]) { prevBgKey = bgKey; bgKey = key; fadeStart = performance.now(); }
+}
+
 function frame() {
-  if (!city) return;
-  ctx.drawImage(city, 0, 0, W, H);
+  const t = Math.min(1, (performance.now() - fadeStart) / FADE_MS);
+  if (t < 1 && scenes[prevBgKey]) { drawLocation(prevBgKey, 1); drawLocation(bgKey, t); }
+  else drawLocation(bgKey, 1);
   ctx.lineWidth = 1;
   for (const d of drops) {
     ctx.strokeStyle = `rgba(200,215,225,${d.a})`;
@@ -317,8 +582,8 @@ function frame() {
   }
   requestAnimationFrame(frame);
 }
-addEventListener("resize", buildCity);
-buildCity(); requestAnimationFrame(frame);
+addEventListener("resize", buildScenes);
+buildScenes(); requestAnimationFrame(frame);
 
 /* =================== icons =================== */
 const ICONS = {
@@ -332,10 +597,12 @@ const ICONS = {
   mask:  '<path d="M12 20c8-4 32-4 40 0 0 18-8 30-20 30S12 38 12 20z"/><path d="M20 30c3-3 7-3 10 0M34 30c3-3 7-3 10 0"/><path d="M26 42c4 2 8 2 12 0"/>',
   seed:  '<path d="M32 54V30"/><path d="M32 34c-10 0-16-6-16-16 10 0 16 6 16 16z"/><path d="M32 30c0-9 6-14 14-14 0 9-6 14-14 14z"/><path d="M20 54h24"/>',
 };
+
+ICONS.lock = '<rect x="16" y="28" width="32" height="24" rx="3"/><path d="M22 28v-7a10 10 0 0 1 20 0v7"/><circle cx="32" cy="40" r="2.5"/>';
+ICONS.note = '<path d="M16 8h24l10 10v38H16z"/><path d="M40 8v10h10"/><path d="M22 28h20M22 36h20M22 44h12"/>';
 const icon = (name) => `<svg viewBox="0 0 64 64">${ICONS[name] || ICONS.seed}</svg>`;
 
 /* =================== api =================== */
-
 async function api(path, body) {
   const res = await fetch(path, {
     method: body ? "POST" : "GET",
@@ -350,11 +617,11 @@ async function api(path, body) {
   return data;
 }
 
-/* =================== rendering =================== */
+/* =================== helpers =================== */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const HOURS = { ask: 1, edit: 2, plant: 2, forget: 1, travel: 1 };
 
 function say(kind, text, who) {
-  // kind: "npc" | "you" | "sys" | "error"
   chatLog.push({ kind, text, who });
   $("log").innerHTML = chatLog.map(h =>
     h.kind === "sys" || h.kind === "error" ? `<p class="sys">${esc(h.text)}</p>`
@@ -362,85 +629,197 @@ function say(kind, text, who) {
   $("log").scrollTop = $("log").scrollHeight;
   if (kind === "you") return;
   $("speaker").textContent = kind === "npc" ? who : "Bureau";
+  $("where").textContent = kind === "npc" ? "· " + current.witness.location : "";
   $("line").className = kind === "npc" ? "" : (kind === "error" ? "error" : "system");
   $("line").textContent = text;
 }
 
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3200);
+}
+
+/* =================== rendering =================== */
 function render(st) {
+  const prev = current;
   current = st;
-  $("stab").textContent = st.stability;
-  $("stab").className = "v lvl-" + st.level;
-  $("edits").textContent = st.edit_count;
-  document.body.classList.remove("stable", "shaky", "breaking");
-  document.body.classList.add(st.level);
+  const w = st.witness;
+  $("night").innerHTML = `${st.night}<small>/${st.nights}</small>`;
+  $("hours").textContent = st.hours;
 
+  document.body.classList.remove("stable", "shaky", "breaking", "hot");
+  document.body.classList.add(w.level);
+  if (st.heat >= 60) document.body.classList.add("hot");
+  $("tint").className = w.id;
+  setScene(w.id);
+
+  const heatCol = st.heat >= 60 ? "var(--red)" : st.heat >= 30 ? "var(--amber)" : "var(--teal)";
   $("hudMore").innerHTML =
-    `State: <span class="lvl-${st.level}">${st.level.toUpperCase()}</span><br>` +
-    (st.online ? `Interview budget: ${st.budget_left}<br>` : `Offline mode (no API key)<br>`) +
-    (st.conflicts.length
-      ? st.conflicts.map(c => `<span class="c">! ${esc(c.a)} contradicts ${esc(c.b)}</span>`).join("<br>")
-      : "No contradictions.");
+    `<b>${esc(w.name)}</b>: stability <span class="lvl-${w.level}">${w.stability} ${w.level.toUpperCase()}</span>` +
+    `<div class="meter"><div style="width:${w.stability}%;background:currentColor" class="lvl-${w.level}"></div></div>` +
+    `Suspicion of you: ${w.suspicion}/100${w.shut_down ? ' <span class="bad">(refuses to talk)</span>' : w.guarded ? " (guarded)" : ""}` +
+    `<div class="meter"><div style="width:${w.suspicion}%;background:var(--amber)"></div></div>` +
+    `Renn's attention: ${st.heat}/100` +
+    `<div class="meter"><div style="width:${st.heat}%;background:${heatCol}"></div></div>` +
+    (st.conflicts.length ? `<span class="bad">! ${st.conflicts.length} contradiction(s) in ${esc(w.name)}'s mind</span><br>` : "") +
+    (st.cross_conflicts.length ? `<span class="bad">! ${st.cross_conflicts.length} witness stories don't match</span><br>` : "") +
+    (st.online ? `Interview budget: ${st.budget_left}` : "Offline mode (no API key)");
 
-  const rec = new Set(st.recalled || []);
-  $("cards").innerHTML = st.memories.map(m => `
-    <button class="card ${rec.has(m.id) ? "recalled" : ""} ${m.conflict ? "conflict" : ""}" data-id="${esc(m.id)}" title="${esc(m.title)}">
+  $("witnesses").innerHTML = st.witnesses.map(x => `
+    <button class="wtab ${x.id === w.id ? "active" : ""} ${x.unlocked ? "" : "locked"} ${x.shut_down ? "off" : ""}" data-w="${x.id}"
+      title="${x.unlocked ? (x.id === w.id ? "You are here" : "Travel here (1 hour)") : "Locked"}">
+      <div class="n">${x.unlocked ? "" : "🔒 "}${esc(x.name)}</div>
+      <div class="l">${esc(x.location)}</div>
+      <div class="s"><div style="width:${x.suspicion}%"></div></div>
+    </button>`).join("");
+
+  // speaker mood tag
+  const mood = $("mood");
+  mood.hidden = !(w.guarded || w.shut_down);
+  mood.textContent = w.shut_down ? "REFUSES TO TALK" : "GUARDED";
+  mood.className = "mood" + (w.shut_down ? " off" : "");
+  $("askInput").placeholder = w.shut_down ? `${w.name} won't talk to you.` : `Ask ${w.name.split(" ")[0]} something…  (1 hour)`;
+
+  // cards: flag memories that just surfaced
+  const nowRevealed = new Set(st.memories.filter(m => !m.sealed).map(m => w.id + m.id));
+  $("cards").innerHTML = st.memories.map(m => {
+    const fresh = prev && prev.witness.id === w.id && !m.sealed && !lastRevealed.has(w.id + m.id);
+    return `<button class="card ${m.sealed ? "sealed" : ""} ${m.recalled ? "recalled" : ""} ${m.conflict ? "conflict" : ""} ${fresh ? "fresh" : ""}" data-id="${esc(m.id)}">
       <span class="flags">${m.altered ? '<span class="dot alt"></span>' : ""}${m.conflict ? '<span class="dot con"></span>' : ""}</span>
-      <span class="num">${m.importance}</span>
+      <span class="num">${m.sealed ? "?" : m.importance}</span>
       ${icon(m.icon)}
       <span class="ttl">${esc(m.title)}</span>
-    </button>`).join("");
+    </button>`;
+  }).join("");
+  lastRevealed = new Set([...[...lastRevealed].filter(k => !k.startsWith(w.id)), ...nowRevealed]);
+
+  $("clueCount").hidden = st.clues.length === 0;
+  $("clueCount").textContent = st.clues.length;
+
+  // queue Renn's messages, then the ending or the forced report
+  st.messages.forEach(m => modalQueue.push(() => showMessage(m)));
+  if (st.phase === "ended" && st.ending) modalQueue.push(showEnding);
+  else if (st.phase === "report" && !(prev && prev.phase === "report")) modalQueue.push(showReport);
   lock(busy);
 }
 
 function lock(b) {
   busy = b;
-  document.querySelectorAll("#dialogue input, #dialogue button, #cards button, #pills button, #modal button, #modal input, #modal textarea")
+  const over = current && current.phase !== "play";
+  const off = current && current.witness.shut_down;
+  document.querySelectorAll("#cards button, #modal button, #modal input, #modal textarea, #modal select, #boardBtn, #logBtn, #reportBtn")
     .forEach(el => el.disabled = b);
+  document.querySelectorAll("#witnesses button, #plantBtn").forEach(el => el.disabled = b || over);
+  $("askInput").disabled = $("askBtn").disabled = $("talkBtn").disabled = b || over || off;
 }
 
-/* =================== modal =================== */
-function openModal(html) { $("modal").innerHTML = html; $("overlay").classList.add("show"); }
-function closeModal() { $("overlay").classList.remove("show"); }
-$("overlay").addEventListener("click", (e) => { if (e.target.id === "overlay" && !busy) closeModal(); });
+/* =================== modals =================== */
+function openModal(html, wide) {
+  $("modal").className = "frame" + (wide ? " wide" : "");
+  $("modal").innerHTML = html; $("overlay").classList.add("show");
+}
+function closeModal() {
+  $("overlay").classList.remove("show");
+  setTimeout(nextModal, 60);
+}
+function nextModal() {
+  if ($("overlay").classList.contains("show")) return;
+  const fn = modalQueue.shift(); if (fn) fn();
+}
+$("overlay").addEventListener("click", (e) => {
+  if (e.target.id === "overlay" && !busy && !$("modal").querySelector("[data-sticky]")) closeModal();
+});
 
 function showBriefing() {
+  const c = current.case;
   openModal(`
-    <div class="sub">Memory Bureau · Case 7-E</div>
-    <h2>The East Wall Breach</h2>
-    <div class="body">
-      Last Tuesday someone crossed the sealed east wall into District 7. Mara Voss runs the noodle stall beside the breach.<br><br>
-      Her memories are the cards at the bottom of your screen. Open one to rewrite or erase it, or plant a new one. She won't know.
-      But memories that contradict each other make a mind unstable, and unstable witnesses talk.<br><br>
-      Cover up the breach, or find out what the Bureau doesn't want found.
-      ${current && !current.online ? "<br><br><i>Offline mode: no API key on the server, so Mara can't speak yet.</i>" : ""}
-    </div>
+    <div class="sub">Memory Bureau · Case ${esc(c.id)} · from Supervisor Renn</div>
+    <h2>${esc(c.title)}</h2>
+    <div class="body">${c.briefing.map(p => `<p>${esc(p)}</p>`).join("")}
+      ${current.online ? "" : "<p><i>Offline mode: there's no API key on the server, so witnesses can't speak yet.</i></p>"}</div>
     <div class="actions"><button class="btn" data-close>Begin</button></div>`);
+}
+
+function showMessage(m) {
+  const renn = m.from === "Supervisor Renn";
+  openModal(`
+    <div class="sub ${renn ? "renn" : ""}">Incoming · ${esc(m.from)} · Night ${current.night}</div>
+    <div class="body transmission">${esc(m.text)}</div>
+    <div class="actions"><button class="btn" data-close>Understood</button></div>`);
 }
 
 function showCard(id) {
   const m = current.memories.find(x => x.id === id);
   if (!m) return;
-  const rec = (current.recalled || []).includes(id);
+  if (m.sealed) {
+    openModal(`<div class="sub">Memory ${esc(m.id.toUpperCase())} · sealed</div><h2>Not surfaced yet</h2>
+      <div class="body">This memory is still buried. Ask ${esc(current.witness.name)} questions that bring it to mind, and it will open on your scanner.</div>
+      <div class="actions"><button class="btn ghost" data-close>Close</button></div>`);
+    return;
+  }
   const facts = Object.entries(m.facts).map(([k, v]) => `${k} = ${v}`).join(" · ");
+  const over = current.phase !== "play";
   openModal(`
-    <div class="sub">Memory ${esc(m.id.toUpperCase())} · importance ${m.importance}</div>
+    <div class="sub">${esc(current.witness.name)} · memory ${esc(m.id.toUpperCase())} · importance ${m.importance}</div>
     <h2>${esc(m.title)}</h2>
-    <div class="tags">${rec ? '<span class="tag rec">RECALLED</span>' : ""}${m.altered ? '<span class="tag alt">ALTERED</span>' : ""}${m.conflict ? '<span class="tag con">CONFLICT</span>' : ""}</div>
+    <div class="tags">${m.recalled ? '<span class="tag rec">RECALLED</span>' : ""}${m.altered ? '<span class="tag alt">ALTERED</span>' : ""}${m.conflict ? '<span class="tag con">CONFLICT</span>' : ""}</div>
     <div class="body" id="memBody">“${esc(m.text)}”${facts ? `<div class="facts">${esc(facts)}</div>` : ""}</div>
     <div class="actions" id="memActions">
+      ${over ? "" : `<span class="cost">Rewrite 2h · Erase 1h</span>
       <button class="btn danger" data-act="erase" data-id="${esc(m.id)}">Erase</button>
-      <button class="btn" data-act="rewrite" data-id="${esc(m.id)}">Rewrite</button>
+      <button class="btn" data-act="rewrite" data-id="${esc(m.id)}">Rewrite</button>`}
       <button class="btn ghost" data-close>Close</button>
     </div>`);
 }
 
 function showPlant() {
   openModal(`
-    <div class="sub">Bureau procedure</div>
+    <div class="sub">Bureau procedure · ${esc(current.witness.name)}</div>
     <h2>Plant a memory</h2>
-    <div class="body"><textarea id="plantText" maxlength="300" placeholder="e.g. I saw Teo the guard open the gap in the wall."></textarea></div>
-    <div class="actions"><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="plant">Plant</button></div>`);
-  setTimeout(() => $("plantText").focus(), 30);
+    <div class="body"><textarea id="plantText" maxlength="300" placeholder="Write it in their voice, e.g. 'I closed the stall early on Tuesday.'"></textarea></div>
+    <div class="actions"><span class="cost">2 hours</span><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="plant">Plant</button></div>`);
+  setTimeout(() => $("plantText") && $("plantText").focus(), 30);
+}
+
+function showBoard() {
+  const notes = current.clues.map(c => `
+    <div class="note ${c.renn ? "renn" : ""}"><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p>
+      <div class="src">— ${esc(current.witnesses.find(w => w.id === c.who)?.name || c.who)}</div></div>`).join("");
+  openModal(`
+    <div class="sub">Evidence board · ${current.clues.length} of ${current.clue_total} clues</div>
+    <h2>What you know</h2>
+    <div class="board">${notes || '<div class="empty">Nothing pinned yet. Clues appear here as memories surface.</div>'}</div>
+    <div class="actions"><span class="cost">Red pins: things Renn won't want you to know.</span>
+      <button class="btn ghost" data-close>Close</button><button class="btn" data-act="toReport">File report</button></div>`, true);
+}
+
+function showReport() {
+  const forced = current.phase === "report";
+  const qs = current.report;
+  openModal(`
+    <div class="sub">${forced ? "Dawn · the audit begins" : "File early"} · Case ${esc(current.case.id)}</div>
+    <h2>Your report</h2>
+    <div class="body">
+      ${qs.map((q, i) => `<div class="q" data-q="${q.id}" ${i > 0 ? 'hidden' : ""}><label>${esc(q.q)}</label>
+        <select id="rq_${q.id}">${Object.entries(q.options).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></div>`).join("")}
+      <p class="cost">A cover-up only works if no witness still remembers the breach and their stories match. Naming names only works if your board can prove it.</p>
+    </div>
+    <div class="actions">${forced ? "" : '<button class="btn ghost" data-close>Not yet</button>'}<button class="btn" data-act="submitReport">Submit report</button></div>`);
+  if (forced) $("modal").firstElementChild.setAttribute("data-sticky", "");
+  const breach = $("rq_breach");
+  const sync = () => document.querySelectorAll("#modal .q").forEach((el, i) => { if (i > 0) el.hidden = breach.value !== "yes"; });
+  breach.addEventListener("change", sync); sync();
+}
+
+function showEnding() {
+  const e = current.ending;
+  openModal(`
+    <div class="sub" data-sticky>Case ${esc(current.case.id)} · closed</div>
+    <h2>${esc(e.title)}</h2>
+    <div class="body"><p>${esc(e.text)}</p>
+      <p class="cost">Clues found: ${current.clues.length} of ${current.clue_total} · Renn's attention: ${current.heat}/100</p></div>
+    <div class="actions"><button class="btn" data-act="again">Play again</button></div>`);
 }
 
 $("modal").addEventListener("click", async (e) => {
@@ -452,59 +831,82 @@ $("modal").addEventListener("click", async (e) => {
   if (act === "rewrite") {
     const m = current.memories.find(x => x.id === id);
     $("memBody").innerHTML = `<textarea id="rewriteText" maxlength="300">${esc(m.text)}</textarea>`;
-    $("memActions").innerHTML = `<button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="confirm" data-id="${esc(id)}">Confirm rewrite</button>`;
+    $("memActions").innerHTML = `<span class="cost">2 hours</span><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="confirm" data-id="${esc(id)}">Confirm rewrite</button>`;
     const t = $("rewriteText"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
   }
   if (act === "confirm") {
     const text = $("rewriteText").value.trim(); if (!text) return;
     await run(async () => {
-      const before = current.conflicts.length;
+      const before = current.conflicts.length, crossBefore = current.cross_conflicts.length;
       const d = await api("/api/edit", { memory_id: id, text });
       closeModal(); busy = false; render(d.state);
-      say("sys", d.state.conflicts.length > before
-        ? `Memory rewritten. Warning: it contradicts something else she remembers.`
-        : `Memory rewritten cleanly. She won't remember this conversation.`);
+      say("sys", d.state.conflicts.length > before ? "Memory rewritten. Warning: it contradicts something else they remember."
+        : d.state.cross_conflicts.length > crossBefore ? "Memory rewritten. Warning: another witness remembers it differently."
+        : "Memory rewritten cleanly. They won't remember this conversation.");
     });
   }
   if (act === "erase") {
     await run(async () => {
       const d = await api("/api/forget", { memory_id: id });
       closeModal(); busy = false; render(d.state);
-      say("sys", "Memory erased. Her recent conversation with you is gone too.");
+      say("sys", "Memory erased. Their recent conversation with you is gone too.");
     });
   }
   if (act === "plant") {
     const text = $("plantText").value.trim(); if (!text) return;
     await run(async () => {
-      const before = current.conflicts.length;
+      const before = current.conflicts.length, crossBefore = current.cross_conflicts.length;
       const d = await api("/api/plant", { text });
       closeModal(); busy = false; render(d.state);
-      say("sys", d.state.conflicts.length > before
-        ? "Memory planted. Warning: it clashes with what she already remembers."
+      say("sys", d.state.conflicts.length > before ? "Memory planted. Warning: it clashes with what they already remember."
+        : d.state.cross_conflicts.length > crossBefore ? "Memory planted. Warning: another witness remembers it differently."
         : "Memory planted. It fits in cleanly.");
     });
   }
+  if (act === "toReport") { $("overlay").classList.remove("show"); showReport(); }
+  if (act === "submitReport") {
+    const answers = {};
+    current.report.forEach(q => answers[q.id] = $("rq_" + q.id).value);
+    if (answers.breach === "no") current.report.slice(1).forEach(q => delete answers[q.id]);
+    await run(async () => {
+      const d = await api("/api/report", { answers });
+      $("overlay").classList.remove("show"); busy = false; render(d.state);
+    });
+  }
+  if (act === "again") { $("overlay").classList.remove("show"); modalQueue.length = 0; await run(startNew); }
 });
 
 async function run(fn) {
   lock(true);
   try { await fn(); }
   catch (e) {
-    if (e.status === 404 && /Session/.test(e.message)) { closeModal(); say("error", "Session expired. Starting a new case."); await startNew(); }
+    if (e.status === 404 && /Session/.test(e.message)) { $("overlay").classList.remove("show"); say("error", "Session expired. Starting a new case."); await startNew(); }
     else say("error", e.message);
   }
-  finally { lock(false); }
+  finally { lock(false); nextModal(); }
 }
 
 /* =================== actions =================== */
 $("cards").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c && !busy) showCard(c.dataset.id); });
+$("witnesses").addEventListener("click", async (e) => {
+  const b = e.target.closest(".wtab"); if (!b || busy) return;
+  const wid = b.dataset.w; if (wid === current.witness.id) return;
+  await run(async () => {
+    const d = await api("/api/travel", { witness: wid });
+    busy = false; render(d.state);
+    say("sys", `You travel to the ${d.state.witness.location}. ${d.state.witness.name} looks up.`);
+  });
+});
 $("talkBtn").addEventListener("click", () => $("askInput").focus());
 $("plantBtn").addEventListener("click", () => { if (!busy) showPlant(); });
+$("boardBtn").addEventListener("click", () => { if (!busy) showBoard(); });
+$("reportBtn").addEventListener("click", () => { if (!busy) current.phase === "ended" ? showEnding() : showReport(); });
 $("logBtn").addEventListener("click", () => { $("dialogue").classList.toggle("showlog"); $("log").scrollTop = $("log").scrollHeight; });
 $("hudToggle").addEventListener("click", () => $("hud").classList.toggle("open"));
 $("briefBtn").addEventListener("click", showBriefing);
 $("newBtn").addEventListener("click", async () => {
-  if (busy || !confirm("Start a new case? Mara's memory file resets.")) return;
+  if (busy || !confirm("Start a new case? Everything resets.")) return;
+  modalQueue.length = 0; $("overlay").classList.remove("show");
   await run(startNew);
 });
 
@@ -513,24 +915,29 @@ $("askForm").addEventListener("submit", async (e) => {
   const text = $("askInput").value.trim();
   if (!text || busy) return;
   $("askInput").value = "";
+  const who = current.witness.name;
   say("you", text, "Agent");
-  $("speaker").textContent = current.name;
+  $("speaker").textContent = who; $("where").textContent = "· " + current.witness.location;
   $("line").className = "thinking"; $("line").textContent = "…";
   await run(async () => {
-    const d = await api("/api/chat", { message: text });
+    const d = await api("/api/ask", { message: text });
     busy = false; render(d.state);
-    say("npc", d.answer, current.name);
+    say("npc", d.answer, who);
+    if (d.new_clues.length) {
+      const titles = d.new_clues.map(id => d.state.clues.find(c => c.id === id)?.title).filter(Boolean);
+      toast("Pinned to your board: " + titles.join(", "));
+    }
   });
-  $("askInput").focus();
+  if (!$("askInput").disabled) $("askInput").focus();
 });
 
 async function startNew() {
   const d = await api("/api/session", {});
   sessionId = d.session_id;
-  chatLog.length = 0;
+  chatLog.length = 0; lastRevealed = new Set(); current = null;
   render(d.state);
-  say("sys", "Mara is wiping down the counter. The rain hasn't stopped all night.");
-  showBriefing();
+  say("sys", "Rain on the awning. Mara Voss is wiping down her counter and pretending not to watch you.");
+  modalQueue.unshift(showBriefing);
 }
 
 // every visit opens a fresh case with the briefing

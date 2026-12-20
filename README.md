@@ -1,59 +1,40 @@
 # Memory Bureau
 
-A narrative game where NPCs are LLM characters driven by an editable memory store.
-You're a Bureau agent: interview witnesses, then open their memory files and change what they remember.
+A detective game where every witness is an LLM-powered character driven by an editable memory store.
 
-**Play it:** https://memory-bureau.onrender.com/
+You're an agent of the Memory Bureau in a future city split into sealed districts. Last Tuesday someone crossed the east wall, and your supervisor, Renn, wants the report to say nothing happened. Interview three witnesses, surface their buried memories, rewrite or erase what they remember, and decide: bury the breach, or expose what the Bureau is hiding.
+
+**Play it:** (add your Render link here)
+
+## How it plays
+
+- **Sealed memories.** Each witness's memories start locked. Questions that relate to a memory bring it to the surface on your scanner, and then you can read, rewrite, erase, or plant memories.
+- **Contradictions.** Every memory carries simple facts (e.g. `man_crossed_wall: true`). Edits that clash with a witness's other memories make them unstable; edits that clash with *another* witness's memories leave evidence of tampering.
+- **Witnesses fight back.** Each witness tracks how suspicious they are of you. Push too hard and they turn guarded, then refuse to talk and report you.
+- **Evidence board.** Surfaced memories pin clues to your board. Some clues point at Renn, and he notices.
+- **Three nights.** Questions, edits and travel cost hours. Renn makes his own moves each night, including editing witnesses himself.
+- **The report.** Cover it up (only works if every story is clean and consistent) or name who crossed, whose card it was, and who's behind it (only works if your board can prove it). Six endings.
+
+## How it works
+
+- `memory_store.py`: memories, retrieval (TF-IDF with a small stemmer and hidden keywords), contradiction checks, stability
+- `npc.py`: one character: persona + recalled memories + clashes + mood go into the prompt; the reply carries a hidden tone tag that drives suspicion; the LLM also labels facts in edited memories
+- `game.py`: the case rules: time, sealed memories, clues, suspicion, cross-witness consistency, Renn's moves, report scoring
+- `case/`: the story as data: `case.json` (briefing, clues, report, endings) and one file per witness
+- `server.py`: FastAPI backend, one game per visitor, per-game and daily limits on model calls
+- `static/index.html`: the game page (rainy city drawn on a canvas, memory cards, evidence board)
+- `chat.py`: terminal version for talking to one witness
+- tests: `test_memory_store.py`, `test_game.py` (with a fake model), `test_server.py`. Run `python -m unittest -v`, no API key needed.
 
 ## Setup
 
 ```bash
 python -m pip install -r requirements.txt
-export ANTHROPIC_API_KEY=your_key_here      # Windows PowerShell: $env:ANTHROPIC_API_KEY="your_key_here"
+cp .env.example .env        # then put your Anthropic API key in .env
+python -m uvicorn server:app --reload
 ```
 
-**Web version:** `uvicorn server:app --reload`, then open http://127.0.0.1:8000
-
-**Terminal version:** `python chat.py`
-
-Without an API key it runs in offline mode and just shows which memories the NPC would recall.
-That's useful for testing retrieval for free.
-
-## Try this
-
-1. Ask Mara: `did you see anything strange at the wall?`
-2. `/memories` to open her file
-3. `/edit m2 Last Tuesday I closed early and saw nothing at the wall.`
-4. Ask her the same question again and see how her story changes.
-5. `/memories` again: m2 and m3 are now flagged `[CONFLICT]` and her stability dropped to SHAKY.
-6. Ask `did anyone drop anything near your stall?` and watch her get confused.
-7. Fix it properly: `/edit m3 I found a blue access card on the street and hid it in my rice tin.` and stability goes back to STABLE.
-
-## Contradiction system
-
-Every memory has a few simple facts (e.g. `saw_man_at_wall: true`). When you edit or plant a memory,
-the LLM reads which facts your new text claims, then plain Python compares facts across memories.
-Two memories that disagree on a fact are a contradiction.
-
-Stability = 100 - 5 per Bureau edit - 25 per contradiction.
-80+ is STABLE, 50-79 is SHAKY (she hesitates and corrects herself), below 50 is BREAKING (she gets
-suspicious and may accuse you). Careful edits keep witnesses stable; sloppy ones break them.
-
-You can also set facts by hand (handy in offline mode):
-`/edit m2 I closed early. | saw_man_at_wall=false, at_stall_tuesday_night=false`
-
-Run the tests with `python -m unittest -v`.
-
-## How it works
-
-- `memory_store.py`: memories, retrieval (TF-IDF + cosine similarity, weighted by importance), contradiction checks and stability
-- `npc.py`: reads facts from new memories, builds the prompt from persona + recalled memories + any clashes + mood, calls the LLM
-- `test_memory_store.py`: unit tests
-- `server.py`: FastAPI backend; each visitor gets their own session and a per-session limit on model calls
-- `static/index.html`: the game page: rainy city scene drawn on a canvas, memory cards, dialogue box, stability HUD
-- `chat.py`: terminal loop with Bureau commands
-- `test_server.py`: API tests (run offline, no API key needed)
-- `npcs/*.json`: one file per character
+Open http://127.0.0.1:8000. Without a key it runs in offline mode (witnesses don't speak, but you can see which memories would surface).
 
 ## Deploy (Render)
 
@@ -65,4 +46,5 @@ Run the tests with `python -m unittest -v`.
 ## Next steps
 
 - Swap TF-IDF for real embeddings
-- Write the full case with 3-4 NPCs
+- Measure fact-extraction accuracy on a labelled set of memory edits
+- Attention mechanic: hyperfocus vs. scattered interview modes

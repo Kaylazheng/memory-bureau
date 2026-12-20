@@ -1,7 +1,7 @@
 """Terminal version of the Memory Bureau. Talk to an NPC, then edit her memories.
 
-Run:  python chat.py            (uses npcs/mara.json)
-      python chat.py npcs/other.json
+Run:  python chat.py            (uses case/mara.json)
+      python chat.py case/teo.json
 """
 import sys
 
@@ -76,7 +76,7 @@ def report_edit(npc, mem, conflicts, verb):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else "npcs/mara.json"
+    path = sys.argv[1] if len(sys.argv) > 1 else "case/mara.json"
     npc = NPC(path)
     last_recalled = []
 

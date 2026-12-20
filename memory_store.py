@@ -6,16 +6,33 @@ key but disagree on the value. Conflicts and tampering lower the NPC's stability
 
 Retrieval v1 uses TF-IDF + cosine similarity (scikit-learn).
 """
+import re
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 EDIT_PENALTY = 5        # every Bureau edit/plant/forget stresses the mind a little
 CONFLICT_PENALTY = 25   # every pair of contradicting memories hurts a lot
 STABLE_MIN = 80         # stability >= 80 -> "stable"
 SHAKY_MIN = 50          # 50-79 -> "shaky", below 50 -> "breaking"
+
+
+def _stem(word):
+    """Tiny stemmer so 'dropped', 'drops' and 'drop' match."""
+    for suffix in ("ing", "ed", "es", "s"):
+        if len(word) > len(suffix) + 2 and word.endswith(suffix):
+            word = word[: -len(suffix)]
+            if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "aeiouls":
+                word = word[:-1]          # dropp -> drop
+            break
+    return word
+
+
+def _tokens(text):
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return [_stem(w) for w in words if w not in ENGLISH_STOP_WORDS and len(w) > 1]
 
 
 def _now():
@@ -32,6 +49,8 @@ class Memory:
     facts: dict = field(default_factory=dict)   # simple facts this memory claims
     title: str = ""            # short card title for the web UI
     icon: str = ""             # icon name for the web UI
+    clue: str = ""             # evidence-board clue this memory reveals when it surfaces
+    tags: str = ""             # hidden extra words that help questions find this memory
 
 
 class MemoryStore:
@@ -40,19 +59,22 @@ class MemoryStore:
         self.edit_count = edit_count
 
     # ---------- retrieval ----------
-    def search(self, query, k=3):
-        """Return the k memories most relevant to the query."""
+    def search(self, query, k=3, require_match=False):
+        """Return the k memories most relevant to the query.
+        require_match=True only returns memories that share words with the query
+        (so vague small talk doesn't dig up secrets)."""
         if not self.memories:
             return []
-        texts = [m.text for m in self.memories]
+        texts = [f"{m.text} {m.tags}" for m in self.memories]
         try:
-            vectorizer = TfidfVectorizer(stop_words="english")
+            vectorizer = TfidfVectorizer(tokenizer=_tokens, token_pattern=None, lowercase=False)
             matrix = vectorizer.fit_transform(texts + [query])
             sims = cosine_similarity(matrix[-1], matrix[:-1])[0]
         except ValueError:
             # query had no usable words (e.g. "hi") -> fall back to importance only
             sims = [0.0] * len(self.memories)
-        scored = [(sim + 0.02 * m.importance, m) for sim, m in zip(sims, self.memories)]
+        scored = [(sim + 0.02 * m.importance, m) for sim, m in zip(sims, self.memories)
+                  if sim > 0 or not require_match]
         scored.sort(key=lambda pair: pair[0], reverse=True)
         return [m for _, m in scored[:k]]
 
@@ -108,6 +130,7 @@ class MemoryStore:
         if mem:
             mem.text = new_text
             mem.facts = facts or {}
+            mem.tags = ""       # old search words no longer fit the new memory
             mem.planted = True  # an edited memory is no longer fully "real"
             self.edit_count += 1
         return mem

@@ -20,6 +20,10 @@ class TestRetrieval(unittest.TestCase):
         top = store.search("tell me about your brother", k=1)
         self.assertEqual(top[0].id, "m3")
 
+    def test_require_match_ignores_small_talk(self):
+        store = make_store()
+        self.assertEqual(store.search("how are you holding up?", require_match=True), [])
+
     def test_no_usable_words_falls_back_to_importance(self):
         store = make_store()
         top = store.search("hi", k=1)
