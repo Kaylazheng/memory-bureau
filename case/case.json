@@ -4,7 +4,8 @@
   "briefing": [
     "Supervisor Renn has handed you Case 7-E. Last Tuesday at 2am, someone may have crossed the sealed east wall into District 7.",
     "Your orders: interview the witnesses, clean up anything they shouldn't remember, and file a report before the audit in three nights. Renn was very clear that the report should say nothing happened.",
-    "Witness memories start sealed. Ask the right questions and they surface on your scanner. Then you can rewrite, erase, or plant them. Clues pin themselves to your evidence board.",
+    "Witness memories start sealed. Ask the right questions and they surface on your scanner. Then you can rewrite, erase, or plant them. Every write goes into the Bureau ledger, with a checksum.",
+    "Minds are full. Planting a memory pushes out whatever the witness hasn't thought about in the longest time, so be careful what you overwrite.",
     "Push a witness too hard and they'll stop trusting you. Every question, edit and trip across the city costs time.",
     "Something about this case doesn't add up."
   ],
@@ -213,5 +214,21 @@
       "title": "Recalled",
       "text": "Two agents are waiting at the noodle stall. 'Supervisor Renn asks that you come in for a routine review.' The review room is very white and very quiet. Afterwards, you can't remember what Case 7-E was about."
     }
-  }
+  },
+  "history": [
+    {
+      "when": "3 months ago",
+      "actor": "card R-114",
+      "op": "ERASE",
+      "target": "mara",
+      "detail": "one day removed · subject Voss M., District 7"
+    },
+    {
+      "when": "2 months ago",
+      "actor": "card R-114",
+      "op": "REWRITE",
+      "target": "district 6",
+      "detail": "bulk order · 212 residents · full rewrite"
+    }
+  ]
 }

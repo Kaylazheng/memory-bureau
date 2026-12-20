@@ -181,6 +181,27 @@
   .note .src { margin-top: 8px; font: 11px var(--sans); letter-spacing: 0.08em; color: #7b6d58; text-transform: uppercase; }
   .empty { color: var(--dim); font-style: italic; grid-column: 1 / -1; }
 
+  /* fading (next LRU eviction) */
+  .card.fading { border-style: dashed; opacity: 0.78; }
+  .fadetag { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); font: 600 9px var(--sans);
+    letter-spacing: 0.14em; color: var(--amber); text-transform: uppercase; }
+  .card.fading .flags { display: none; }
+  .warn { margin-top: 10px; padding: 8px 12px; border-left: 2px solid var(--amber); color: var(--amber); font-size: 14px; }
+  .sum { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--dim); margin-top: 6px; }
+  .sum .ok { color: var(--teal); } .sum .bad { color: var(--red); }
+
+  /* board tabs + ledger */
+  .tabs { display: flex; gap: 6px; margin-top: 10px; }
+  .tabs button { background: transparent; border: 1px solid var(--edge); padding: 6px 14px; font-size: 15px; }
+  .tabs button.on { border-color: var(--warm); color: var(--warm); }
+  .ledger { margin: 16px 0; max-height: 52vh; overflow: auto; background: rgba(0,0,0,0.35); border: 1px solid var(--edge);
+    padding: 10px 14px; font: 12.5px/1.5 ui-monospace, Menlo, monospace; }
+  .lrow { display: grid; grid-template-columns: 34px 118px 96px 62px 92px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.07); }
+  .lrow.head { color: var(--dim); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .lrow .AGENT { color: var(--warm); } .lrow .UNSIGNED, .lrow .r114 { color: var(--red); } .lrow .LRU { color: var(--teal); }
+  .lrow .hash { color: var(--dim); }
+  .lrow .detail { grid-column: 2 / -1; color: var(--dim); font-size: 11.5px; }
+
   /* report */
   .q { margin-bottom: 14px; } .q label { display: block; margin-bottom: 6px; font-size: 16px; }
 
@@ -750,6 +771,7 @@ function render(st) {
     `<div class="meter"><div style="width:${w.stability}%;background:currentColor" class="lvl-${w.level}"></div></div>` +
     `Suspicion of you: ${w.suspicion}/100${w.shut_down ? ' <span class="bad">(refuses to talk)</span>' : w.guarded ? " (guarded)" : ""}` +
     `<div class="meter"><div style="width:${w.suspicion}%;background:var(--amber)"></div></div>` +
+    `Memory slots: ${w.used}/${w.capacity}${w.used >= w.capacity ? " (full)" : ""}<br>` +
     `Renn's attention: ${st.heat}/100` +
     `<div class="meter"><div style="width:${st.heat}%;background:${heatCol}"></div></div>` +
     (st.conflicts.length ? `<span class="bad">! ${st.conflicts.length} contradiction(s) in ${esc(w.name)}'s mind</span><br>` : "") +
@@ -775,7 +797,9 @@ function render(st) {
   const nowRevealed = new Set(st.memories.filter(m => !m.sealed).map(m => w.id + m.id));
   $("cards").innerHTML = st.memories.map(m => {
     const fresh = prev && prev.witness.id === w.id && !m.sealed && !lastRevealed.has(w.id + m.id);
-    return `<button class="card ${m.sealed ? "sealed" : ""} ${m.recalled ? "recalled" : ""} ${m.conflict ? "conflict" : ""} ${fresh ? "fresh" : ""}" data-id="${esc(m.id)}">
+    return `<button class="card ${m.sealed ? "sealed" : ""} ${m.recalled ? "recalled" : ""} ${m.conflict ? "conflict" : ""} ${m.fading ? "fading" : ""} ${fresh ? "fresh" : ""}" data-id="${esc(m.id)}"
+      title="${m.fading ? "Least recently used: the next memory to fade if you plant one" : ""}">
+      ${m.fading ? '<span class="fadetag">fading</span>' : ""}
       <span class="flags">${m.altered ? '<span class="dot alt"></span>' : ""}${m.conflict ? '<span class="dot con"></span>' : ""}</span>
       <span class="num">${m.sealed ? "?" : m.importance}</span>
       ${icon(m.icon)}
@@ -787,6 +811,7 @@ function render(st) {
   $("clueCount").hidden = st.clues.length === 0;
   $("clueCount").textContent = st.clues.length;
 
+  if (st.notes && st.notes.length) toast(st.notes.join(" "));
   // queue Renn's messages, then the ending or the forced report
   st.messages.forEach(m => modalQueue.push(() => showMessage(m)));
   if (st.phase === "ended" && st.ending) modalQueue.push(showEnding);
@@ -854,7 +879,11 @@ function showCard(id) {
     <div class="sub">${esc(current.witness.name)} · memory ${esc(m.id.toUpperCase())} · importance ${m.importance}</div>
     <h2>${esc(m.title)}</h2>
     <div class="tags">${m.recalled ? '<span class="tag rec">RECALLED</span>' : ""}${m.altered ? '<span class="tag alt">ALTERED</span>' : ""}${m.conflict ? '<span class="tag con">CONFLICT</span>' : ""}</div>
-    <div class="body" id="memBody">“${esc(m.text)}”${facts ? `<div class="facts">${esc(facts)}</div>` : ""}</div>
+    <div class="body" id="memBody">“${esc(m.text)}”${facts ? `<div class="facts">${esc(facts)}</div>` : ""}
+      <div class="sum">checksum ${esc(m.checksum)} · ${m.origin
+        ? (m.checksum === m.origin ? '<span class="ok">matches original ✓</span>' : `<span class="bad">original was ${esc(m.origin)} ✗</span>`)
+        : '<span class="bad">no original: planted by the Bureau</span>'}</div>
+      ${m.fading ? '<div class="warn">Least recently used. If you plant a memory here, this is the one that fades.</div>' : ""}</div>
     <div class="actions" id="memActions">
       ${over ? "" : `<span class="cost">Rewrite 2h · Erase 1h</span>
       <button class="btn danger" data-act="erase" data-id="${esc(m.id)}">Erase</button>
@@ -867,20 +896,36 @@ function showPlant() {
   openModal(`
     <div class="sub">Bureau procedure · ${esc(current.witness.name)}</div>
     <h2>Plant a memory</h2>
-    <div class="body"><textarea id="plantText" maxlength="300" placeholder="Write it in their voice, e.g. 'I closed the stall early on Tuesday.'"></textarea></div>
+    <div class="body"><textarea id="plantText" maxlength="300" placeholder="Write it in their voice, e.g. 'I closed the stall early on Tuesday.'"></textarea>
+      ${current.witness.used >= current.witness.capacity
+        ? `<div class="warn">${esc(current.witness.name)}'s mind is full (${current.witness.used}/${current.witness.capacity}). Planting will push out the least recently used memory: <b>${esc(current.witness.fading_title)}</b>.</div>` : ""}</div>
     <div class="actions"><span class="cost">2 hours</span><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="plant">Plant</button></div>`);
   setTimeout(() => $("plantText") && $("plantText").focus(), 30);
 }
 
-function showBoard() {
-  const notes = current.clues.map(c => `
-    <div class="note ${c.renn ? "renn" : ""}"><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p>
-      <div class="src">— ${esc(current.witnesses.find(w => w.id === c.who)?.name || c.who)}</div></div>`).join("");
+function showBoard(tab = "evidence") {
+  const tabs = `<div class="tabs"><button data-act="tab" data-tab="evidence" class="${tab === "evidence" ? "on" : ""}">Evidence (${current.clues.length})</button>
+    <button data-act="tab" data-tab="ledger" class="${tab === "ledger" ? "on" : ""}">Bureau ledger (${current.ledger.length})</button></div>`;
+  let body;
+  if (tab === "ledger") {
+    const rows = current.ledger.map(e => `
+      <div class="lrow"><span>#${String(e.seq).padStart(2, "0")}</span><span>${esc(e.when)}</span>
+        <span class="${e.actor === "card R-114" ? "r114" : esc(e.actor)}">${esc(e.actor)}</span><span>${esc(e.op)}</span><span>${esc(e.target)}</span>
+        <span class="hash">${e.before || e.after ? `${esc(e.before || "--------")} → ${esc(e.after || "--------")}` : ""}</span>
+        ${e.detail ? `<span class="detail">${esc(e.detail)}</span>` : ""}</div>`).join("");
+    const ig = current.integrity;
+    body = `<div class="ledger"><div class="lrow head"><span>#</span><span>when</span><span>who</span><span>op</span><span>target</span><span>checksum before → after</span></div>${rows}</div>
+      <p class="cost">Append-only log of every write to a witness's mind. Integrity right now: ${ig.intact}/${ig.total} original memories intact · ${ig.altered} altered · ${ig.missing} gone · ${ig.planted} planted.</p>`;
+  } else {
+    const notes = current.clues.map(c => `
+      <div class="note ${c.renn ? "renn" : ""}"><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p>
+        <div class="src">— ${esc(current.witnesses.find(w => w.id === c.who)?.name || c.who)}</div></div>`).join("");
+    body = `<div class="board">${notes || '<div class="empty">Nothing pinned yet. Clues appear here as memories surface.</div>'}</div>`;
+  }
   openModal(`
-    <div class="sub">Evidence board · ${current.clues.length} of ${current.clue_total} clues</div>
-    <h2>What you know</h2>
-    <div class="board">${notes || '<div class="empty">Nothing pinned yet. Clues appear here as memories surface.</div>'}</div>
-    <div class="actions"><span class="cost">Red pins: things Renn won't want you to know.</span>
+    <div class="sub">Case ${esc(current.case.id)} · ${current.clues.length} of ${current.clue_total} clues</div>
+    <h2>What you know</h2>${tabs}${body}
+    <div class="actions"><span class="cost">${tab === "evidence" ? "Red pins: things Renn won't want you to know." : ""}</span>
       <button class="btn ghost" data-close>Close</button><button class="btn" data-act="toReport">File report</button></div>`, true);
 }
 
@@ -908,7 +953,8 @@ function showEnding() {
     <div class="sub" data-sticky>Case ${esc(current.case.id)} · closed</div>
     <h2>${esc(e.title)}</h2>
     <div class="body"><p>${esc(e.text)}</p>
-      <p class="cost">Clues found: ${current.clues.length} of ${current.clue_total} · Renn's attention: ${current.heat}/100</p></div>
+      <p class="cost">Clues found: ${current.clues.length} of ${current.clue_total} · Renn's attention: ${current.heat}/100<br>
+        Integrity audit: ${current.integrity.intact}/${current.integrity.total} original memories pass checksum · ${current.integrity.altered} altered · ${current.integrity.missing} gone · ${current.integrity.planted} planted · ${current.ledger.length} ledger entries</p></div>
     <div class="actions"><button class="btn" data-act="again">Play again</button></div>`);
 }
 
@@ -953,6 +999,7 @@ $("modal").addEventListener("click", async (e) => {
         : "Memory planted. It fits in cleanly.");
     });
   }
+  if (act === "tab") { showBoard(b.dataset.tab); return; }
   if (act === "toReport") { $("overlay").classList.remove("show"); showReport(); }
   if (act === "submitReport") {
     const answers = {};

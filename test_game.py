@@ -120,6 +120,55 @@ class TestPressure(unittest.TestCase):
         self.assertIsNone(game.npcs["sela"].memory.get("s4"))
 
 
+class TestMemorySystems(unittest.TestCase):
+    def test_minds_start_full(self):
+        game, _ = new_game()
+        store = game.npcs["mara"].memory
+        self.assertTrue(store.is_full())
+
+    def test_plant_evicts_least_recently_used(self):
+        game, _ = new_game()
+        game.ask("Do you have family? Tell me about your brother.")   # recalls m4, so it's fresh
+        store = game.npcs["mara"].memory
+        before = {m.id for m in store.memories}
+        expected = store.eviction_candidate()
+        game.plant("I closed the stall early on Tuesday.")
+        after = {m.id for m in store.memories}
+        self.assertEqual(len(after), store.capacity)               # still exactly full
+        self.assertEqual(before - after, {expected.id})            # the LRU one left
+        self.assertIn("m4", after)                                 # the recently recalled one stayed
+        self.assertEqual(game.ledger[-1]["op"], "EVICT")
+
+    def test_every_write_is_logged_with_checksums(self):
+        game, _ = new_game()
+        start = len(game.ledger)                                   # historical entries
+        game.ask("Did anyone drop anything near your stall?")
+        old = game.npcs["mara"].memory.get("m3").checksum()
+        game.edit("m3", "I found nothing near my stall.")
+        entry = game.ledger[-1]
+        self.assertEqual((entry["op"], entry["actor"], entry["target"]), ("EDIT", "AGENT", "mara:m3"))
+        self.assertEqual(entry["before"], old)
+        self.assertNotEqual(entry["after"], old)
+        self.assertEqual(len(game.ledger), start + 1)
+
+    def test_restoring_original_text_passes_checksum(self):
+        game, fake = new_game()
+        game.ask("Did anyone drop anything near your stall?")
+        m3 = game.npcs["mara"].memory.get("m3")
+        original_text, original_facts = m3.text, dict(m3.facts)
+        game.edit("m3", "I found nothing.")
+        self.assertEqual(game.integrity()["altered"], 1)
+        fake.facts = original_facts
+        game.edit("m3", original_text)                             # put it back exactly
+        self.assertEqual(game.integrity()["altered"], 0)
+
+    def test_renn_edit_is_logged_unsigned(self):
+        game, _ = new_game()
+        while game.night < 3:
+            game.ask("How's business?")
+        self.assertTrue(any(e["actor"] == "UNSIGNED" for e in game.ledger))
+
+
 class TestEndings(unittest.TestCase):
     def test_truth_needs_evidence(self):
         game, _ = new_game()

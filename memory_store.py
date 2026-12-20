@@ -6,6 +6,8 @@ key but disagree on the value. Conflicts and tampering lower the NPC's stability
 
 Retrieval v1 uses TF-IDF + cosine similarity (scikit-learn).
 """
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
@@ -51,12 +53,37 @@ class Memory:
     icon: str = ""             # icon name for the web UI
     clue: str = ""             # evidence-board clue this memory reveals when it surfaces
     tags: str = ""             # hidden extra words that help questions find this memory
+    last_used: int = 0         # logical clock tick of the last time this memory was recalled or written
+
+    def checksum(self):
+        """Short hash of what the memory says. If the content changes, the hash changes."""
+        payload = json.dumps({"text": self.text, "facts": self.facts}, sort_keys=True)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:8]
 
 
 class MemoryStore:
-    def __init__(self, memories=None, edit_count=0):
+    def __init__(self, memories=None, edit_count=0, capacity=None):
         self.memories = memories or []
         self.edit_count = edit_count
+        self.capacity = capacity          # None = unlimited; otherwise an LRU-limited mind
+        self.clock = max((m.last_used for m in self.memories), default=0)
+        self.last_evicted = None
+
+    # ---------- LRU ----------
+    def touch(self, ids):
+        """Mark memories as just used (recalled or written)."""
+        self.clock += 1
+        for m in self.memories:
+            if m.id in ids:
+                m.last_used = self.clock
+
+    def is_full(self):
+        return self.capacity is not None and len(self.memories) >= self.capacity
+
+    def eviction_candidate(self, exclude=()):
+        """Least recently used memory; ties go to the least important one."""
+        pool = [m for m in self.memories if m.id not in exclude]
+        return min(pool, key=lambda m: (m.last_used, m.importance)) if pool else None
 
     # ---------- retrieval ----------
     def search(self, query, k=3, require_match=False):
@@ -122,7 +149,14 @@ class MemoryStore:
         mem = Memory(id=self._next_id(), text=text, importance=importance,
                      planted=True, facts=facts or {}, title="Planted", icon="seed")
         self.memories.append(mem)
+        self.touch({mem.id})
         self.edit_count += 1
+        # over capacity: push out the least recently used memory (never the one just planted)
+        self.last_evicted = None
+        if self.capacity is not None and len(self.memories) > self.capacity:
+            victim = self.eviction_candidate(exclude={mem.id})
+            self.memories.remove(victim)
+            self.last_evicted = victim
         return mem
 
     def edit(self, memory_id, new_text, facts=None):
@@ -132,6 +166,7 @@ class MemoryStore:
             mem.facts = facts or {}
             mem.tags = ""       # old search words no longer fit the new memory
             mem.planted = True  # an edited memory is no longer fully "real"
+            self.touch({mem.id})
             self.edit_count += 1
         return mem
 
@@ -147,5 +182,5 @@ class MemoryStore:
         return [asdict(m) for m in self.memories]
 
     @classmethod
-    def from_list(cls, items, edit_count=0):
-        return cls([Memory(**item) for item in items], edit_count)
+    def from_list(cls, items, edit_count=0, capacity=None):
+        return cls([Memory(**item) for item in items], edit_count, capacity)

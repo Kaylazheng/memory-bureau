@@ -42,7 +42,16 @@ class Game:
         self.phase = "play"             # play -> report -> ended
         self.ending = None
         self.inbox = []                 # messages to show the player next
+        self.notes = []                 # small notices for the page (e.g. a memory faded out)
         self.flags = set()
+        # the fact vocabulary is fixed at the start, so editing a fact away doesn't make it unknowable
+        self.start_keys = {k for n in self.npcs.values() for m in n.memory.memories for k in m.facts}
+        # integrity: the checksum of every memory at the start of the case
+        self.baseline = {(wid, m.id): m.checksum() for wid, n in self.npcs.items() for m in n.memory.memories}
+        # the Bureau ledger: an append-only log of every write to any mind
+        self.ledger = [{"seq": i, "when": h["when"], "actor": h["actor"], "op": h["op"],
+                        "target": h["target"], "detail": h["detail"], "before": "", "after": ""}
+                       for i, h in enumerate(self.case.get("history", []))]
 
     # ---------- helpers ----------
     @property
@@ -50,7 +59,8 @@ class Game:
         return any(n.client is not None for n in self.npcs.values())
 
     def fact_keys(self):
-        return sorted({k for n in self.npcs.values() for m in n.memory.memories for k in m.facts})
+        now = {k for n in self.npcs.values() for m in n.memory.memories for k in m.facts}
+        return sorted(self.start_keys | now)
 
     def is_unlocked(self, wid):
         rule = self.case.get("locked", {}).get(wid)
@@ -62,6 +72,29 @@ class Game:
 
     def _npc(self):
         return self.npcs[self.current]
+
+    def _clock(self):
+        elapsed = self.case["hours_per_night"] - max(0, self.hours)
+        return f"Night {self.night} · {elapsed:02d}h"
+
+    def _log(self, actor, op, wid, mem, before="", after="", detail=""):
+        self.ledger.append({"seq": len(self.ledger), "when": self._clock(), "actor": actor, "op": op,
+                            "target": f"{wid}:{mem.id}" if mem else wid, "detail": detail,
+                            "before": before, "after": after})
+
+    def _evicted(self, wid, store):
+        """Handle the memory an LRU-full mind just pushed out."""
+        victim = store.last_evicted
+        if not victim:
+            return
+        store.last_evicted = None
+        seen = victim.id in self.revealed[wid]
+        self.revealed[wid].discard(victim.id)
+        self._log("LRU", "EVICT", wid, victim, victim.checksum(), "",
+                  "least recently used, pushed out by a planted memory")
+        name = self.npcs[wid].name
+        self.notes.append(f"{name}'s mind was full. '{victim.title}' faded out to make room." if seen
+                          else f"{name}'s mind was full. Something faded out before you ever saw it.")
 
     def _message(self, text, sender="Supervisor Renn"):
         self.inbox.append({"from": sender, "text": text})
@@ -107,15 +140,20 @@ class Game:
             if "renn_card" in self.clues:
                 # Renn hunts: he scrubs the archive before you can read it
                 sela = self.npcs["sela"].memory
-                if sela.get("s4") and "s4" not in self.revealed["sela"]:
+                victim = sela.get("s4")
+                if victim and "s4" not in self.revealed["sela"]:
                     sela.forget("s4")
+                    self._log("UNSIGNED", "ERASE", "sela", victim, victim.checksum(), "")
                 self._message(msgs["night3_hunt"])
             else:
                 # Renn tidies Mara himself: a memory edit you didn't make
                 mara = self.npcs["mara"].memory
-                if mara.get("m3"):
+                victim = mara.get("m3")
+                if victim:
+                    before = victim.checksum()
                     mara.edit("m3", "I didn't find anything near my stall last week. Nothing at all.",
                               {"card_at_stall": False})
+                    self._log("UNSIGNED", "EDIT", "mara", victim, before, victim.checksum())
                 self._message(msgs["night3_tidy"])
 
     # ---------- player actions ----------
@@ -138,6 +176,7 @@ class Game:
         mood = "guarded" if self.suspicion[wid] >= GUARDED_AT else "normal"
         answer, recalled = npc.reply(text, mood)
         new_clues = self._reveal(wid, recalled)
+        npc.memory.touch({m.id for m in recalled})
 
         rise = ASK_SUSPICION + TONE_SUSPICION.get(npc.last_tone, 0)
         if npc.memory.stability_level() == "breaking":
@@ -160,21 +199,28 @@ class Game:
     def edit(self, memory_id, text):
         self._require_play()
         self._check_editable(memory_id)
+        mem = self._npc().memory.get(memory_id)
+        before = mem.checksum()
         self._npc().bureau_edit(memory_id, text, keys=self.fact_keys())
+        self._log("AGENT", "EDIT", self.current, mem, before, mem.checksum())
         self._spend("edit")
 
     def plant(self, text):
         self._require_play()
         mem, _ = self._npc().bureau_plant(text, keys=self.fact_keys())
         self.revealed[self.current].add(mem.id)
+        self._log("AGENT", "PLANT", self.current, mem, "", mem.checksum())
+        self._evicted(self.current, self._npc().memory)
         self._spend("plant")
 
     def forget(self, memory_id):
         self._require_play()
         self._check_editable(memory_id)
         npc = self._npc()
+        mem = npc.memory.get(memory_id)
         npc.memory.forget(memory_id)
         npc.history = []
+        self._log("AGENT", "ERASE", self.current, mem, mem.checksum(), "")
         self._spend("forget")
 
     def finish_early(self):
@@ -195,6 +241,15 @@ class Game:
                 if keys:
                     found.append({"a": f"{wa}:{a.id}", "b": f"{wb}:{b.id}", "keys": keys})
         return found
+
+    def integrity(self):
+        """Compare every memory's checksum with the start of the case."""
+        now = {(wid, m.id): m.checksum() for wid, n in self.npcs.items() for m in n.memory.memories}
+        altered = sum(1 for k, v in now.items() if k in self.baseline and v != self.baseline[k])
+        planted = sum(1 for k in now if k not in self.baseline)
+        missing = sum(1 for k in self.baseline if k not in now)
+        return {"total": len(self.baseline), "altered": altered, "planted": planted, "missing": missing,
+                "intact": len(self.baseline) - altered - missing}
 
     # ---------- the report ----------
     def file_report(self, answers):
@@ -231,6 +286,8 @@ class Game:
         revealed = self.revealed[self.current]
         recalled = set(recalled or [])
         inbox, self.inbox = self.inbox, []
+        notes, self.notes = self.notes, []
+        fading = store.eviction_candidate() if store.is_full() else None
         clues = self.case["clues"]
         return {
             "case": {"id": self.case["id"], "title": self.case["title"], "briefing": self.case["briefing"]},
@@ -246,6 +303,8 @@ class Game:
                 "edit_count": store.edit_count, "suspicion": self.suspicion[self.current],
                 "guarded": self.suspicion[self.current] >= GUARDED_AT,
                 "shut_down": self.current in self.shut_down,
+                "used": len(store.memories), "capacity": store.capacity,
+                "fading_title": (fading.title if fading and fading.id in revealed else "a sealed memory") if fading else None,
             },
             "witnesses": [
                 {"id": wid, "name": n.name, "location": n.location, "unlocked": self.is_unlocked(wid),
@@ -257,7 +316,11 @@ class Game:
                  "title": m.title if m.id in revealed else "Sealed",
                  "icon": m.icon if m.id in revealed else "lock",
                  "text": m.text if m.id in revealed else "",
-                 "importance": m.importance, "altered": m.planted and m.id in revealed,
+                 "importance": m.importance,
+                 "altered": m.id in revealed and self.baseline.get((self.current, m.id)) != m.checksum(),
+                 "checksum": m.checksum() if m.id in revealed else "",
+                 "origin": self.baseline.get((self.current, m.id), "") if m.id in revealed else "",
+                 "fading": fading is not None and m.id == fading.id,
                  "conflict": m.id in clashing and m.id in revealed,
                  "recalled": m.id in recalled,
                  "facts": m.facts if m.id in revealed else {}}
@@ -268,6 +331,9 @@ class Game:
             "clues": [{"id": c, "renn": c in self.case["renn_clues"], **clues[c]} for c in self.clues],
             "clue_total": len(clues),
             "messages": inbox,
+            "notes": notes,
+            "ledger": self.ledger,
+            "integrity": self.integrity(),
             "report": self.case["report"],
             "ending": ({"key": self.ending, **self.case["endings"][self.ending]} if self.ending else None),
         }

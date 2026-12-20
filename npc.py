@@ -48,7 +48,7 @@ class NPC:
         self.name = data["name"]
         self.location = data.get("location", "")
         self.persona = data["persona"]
-        self.memory = MemoryStore.from_list(data["memories"], data.get("edit_count", 0))
+        self.memory = MemoryStore.from_list(data["memories"], data.get("edit_count", 0), data.get("capacity"))
         self.history = []  # [{"role": "user"/"assistant", "content": "..."}]
 
         self.last_tone = "calm"
@@ -65,6 +65,7 @@ class NPC:
             "location": self.location,
             "persona": self.persona,
             "edit_count": self.memory.edit_count,
+            "capacity": self.memory.capacity,
             "memories": self.memory.to_list(),
         }
         self.path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
