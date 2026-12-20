@@ -7,8 +7,11 @@ Every visitor gets their own session with a fresh copy of the NPC, so players
 never overwrite each other. Sessions live in memory (they reset if the server
 restarts), which is fine for a demo.
 """
+import logging
+import os
 import time
 import uuid
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -24,9 +27,12 @@ NPC_FILE = BASE / "npcs" / "mara.json"
 MAX_SESSIONS = 500     # oldest sessions are dropped after this
 MAX_LLM_CALLS = 40     # per session: protects your API credit on a public link
 MAX_TEXT = 300         # max characters per message or memory
+DAILY_LLM_CALLS = int(os.environ.get("DAILY_LLM_CALLS", "500"))  # cap for the whole site per day
 
 app = FastAPI(title="Memory Bureau")
+log = logging.getLogger("uvicorn.error")  # shows up in the terminal / Render logs
 sessions = {}  # session_id -> {"npc": NPC, "llm_calls": int, "last_seen": float}
+daily = {"day": date.today(), "calls": 0}
 
 
 # ---------- request bodies ----------
@@ -73,9 +79,14 @@ def use_llm(session):
     """Count one model call, or refuse if this session is out of budget."""
     if session["npc"].client is None:
         return  # offline mode costs nothing
+    if daily["day"] != date.today():
+        daily["day"], daily["calls"] = date.today(), 0
+    if daily["calls"] >= DAILY_LLM_CALLS:
+        raise HTTPException(429, "The Bureau is closed for the night. Come back tomorrow.")
     if session["llm_calls"] >= MAX_LLM_CALLS:
         raise HTTPException(429, "Interview budget used up for this case. Start a new case.")
     session["llm_calls"] += 1
+    daily["calls"] += 1
 
 
 def state(session, recalled=None):
@@ -127,7 +138,8 @@ def chat(body: ChatIn):
     use_llm(session)
     try:
         answer, recalled = session["npc"].reply(body.message)
-    except Exception:
+    except Exception as e:
+        log.error("Model call failed: %s: %s", type(e).__name__, e)
         raise HTTPException(502, "Couldn't reach the model. Try again in a moment.")
     return {"answer": answer, "state": state(session, recalled)}
 
@@ -140,7 +152,8 @@ def edit(body: EditIn):
     use_llm(session)
     try:
         session["npc"].bureau_edit(body.memory_id, body.text)
-    except Exception:
+    except Exception as e:
+        log.error("Model call failed: %s: %s", type(e).__name__, e)
         raise HTTPException(502, "Couldn't reach the model. Try again in a moment.")
     return {"state": state(session)}
 
@@ -151,7 +164,8 @@ def plant(body: PlantIn):
     use_llm(session)
     try:
         session["npc"].bureau_plant(body.text)
-    except Exception:
+    except Exception as e:
+        log.error("Model call failed: %s: %s", type(e).__name__, e)
         raise HTTPException(502, "Couldn't reach the model. Try again in a moment.")
     return {"state": state(session)}
 

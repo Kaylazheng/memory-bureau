@@ -286,9 +286,6 @@ function buildCity() {
   c.fillStyle = "rgba(30,18,10,0.85)"; c.fillRect(sx + sw * 0.55, sy + sh * 0.25, sw * 0.08, sh * 0.75); // a figure at the counter
   c.beginPath(); c.arc(sx + sw * 0.59, sy + sh * 0.2, sh * 0.09, 0, Math.PI * 2); c.fill();
   c.fillStyle = "#0b1014"; c.fillRect(sx - 10, sy - 9, sw + 20, 11);   // awning
-  c.font = `${Math.round(sh * 0.42)}px serif`; c.textAlign = "center";
-  c.shadowColor = "rgba(255,80,50,1)"; c.shadowBlur = 18; c.fillStyle = "#ff8f6e";
-  c.fillText("麺", sx + sw + 24, sy + sh * 0.45); c.shadowBlur = 0;
 
   // low mist + wet street
   const mist = c.createLinearGradient(0, H * 0.45, 0, H * 0.8);
@@ -338,8 +335,6 @@ const ICONS = {
 const icon = (name) => `<svg viewBox="0 0 64 64">${ICONS[name] || ICONS.seed}</svg>`;
 
 /* =================== api =================== */
-function saveId(id) { try { localStorage.setItem("mb_session", id); } catch (e) {} }
-function loadId() { try { return localStorage.getItem("mb_session"); } catch (e) { return null; } }
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -531,25 +526,15 @@ $("askForm").addEventListener("submit", async (e) => {
 
 async function startNew() {
   const d = await api("/api/session", {});
-  sessionId = d.session_id; saveId(sessionId);
+  sessionId = d.session_id;
   chatLog.length = 0;
   render(d.state);
   say("sys", "Mara is wiping down the counter. The rain hasn't stopped all night.");
   showBriefing();
 }
 
-(async () => {
-  const saved = loadId();
-  if (saved) {
-    try {
-      sessionId = saved;
-      render(await api("/api/state?session_id=" + encodeURIComponent(saved)));
-      say("sys", "Case resumed. Mara doesn't seem to recognise you.");
-      return;
-    } catch (e) { /* expired */ }
-  }
-  await run(startNew);
-})();
+// every visit opens a fresh case with the briefing
+run(startNew);
 </script>
 </body>
 </html>
