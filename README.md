@@ -3,6 +3,8 @@
 A narrative game where NPCs are LLM characters driven by an editable memory store.
 You're a Bureau agent: interview witnesses, then open their memory files and change what they remember.
 
+**Play it:** https://memory-bureau.onrender.com/
+
 ## Setup
 
 ```bash
