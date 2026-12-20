@@ -1,0 +1,126 @@
+"""Memory store for one NPC: holds memories, finds relevant ones, and checks consistency.
+
+Each memory has plain text (what the NPC "remembers") and a few simple facts,
+e.g. {"saw_man_at_wall": true}. Two memories conflict when they share a fact
+key but disagree on the value. Conflicts and tampering lower the NPC's stability.
+
+Retrieval v1 uses TF-IDF + cosine similarity (scikit-learn).
+"""
+from dataclasses import dataclass, field, asdict
+from datetime import datetime
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+EDIT_PENALTY = 5        # every Bureau edit/plant/forget stresses the mind a little
+CONFLICT_PENALTY = 25   # every pair of contradicting memories hurts a lot
+STABLE_MIN = 80         # stability >= 80 -> "stable"
+SHAKY_MIN = 50          # 50-79 -> "shaky", below 50 -> "breaking"
+
+
+def _now():
+    return datetime.now().isoformat(timespec="seconds")
+
+
+@dataclass
+class Memory:
+    id: str
+    text: str
+    importance: int = 5        # 1-10, how much this memory matters to the NPC
+    planted: bool = False      # True if the Bureau inserted or altered it
+    created: str = field(default_factory=_now)
+    facts: dict = field(default_factory=dict)   # simple facts this memory claims
+
+
+class MemoryStore:
+    def __init__(self, memories=None, edit_count=0):
+        self.memories = memories or []
+        self.edit_count = edit_count
+
+    # ---------- retrieval ----------
+    def search(self, query, k=3):
+        """Return the k memories most relevant to the query."""
+        if not self.memories:
+            return []
+        texts = [m.text for m in self.memories]
+        try:
+            vectorizer = TfidfVectorizer(stop_words="english")
+            matrix = vectorizer.fit_transform(texts + [query])
+            sims = cosine_similarity(matrix[-1], matrix[:-1])[0]
+        except ValueError:
+            # query had no usable words (e.g. "hi") -> fall back to importance only
+            sims = [0.0] * len(self.memories)
+        scored = [(sim + 0.02 * m.importance, m) for sim, m in zip(sims, self.memories)]
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        return [m for _, m in scored[:k]]
+
+    # ---------- consistency ----------
+    def known_fact_keys(self):
+        return sorted({key for m in self.memories for key in m.facts})
+
+    def find_conflicts(self):
+        """Return a list of (memory_a, memory_b, [keys they disagree on])."""
+        conflicts = []
+        for i, a in enumerate(self.memories):
+            for b in self.memories[i + 1:]:
+                keys = [k for k in a.facts if k in b.facts and a.facts[k] != b.facts[k]]
+                if keys:
+                    conflicts.append((a, b, keys))
+        return conflicts
+
+    def conflicts_for(self, memory_id):
+        return [c for c in self.find_conflicts() if memory_id in (c[0].id, c[1].id)]
+
+    def conflicting_ids(self):
+        return {m.id for a, b, _ in self.find_conflicts() for m in (a, b)}
+
+    def stability(self):
+        score = 100 - EDIT_PENALTY * self.edit_count - CONFLICT_PENALTY * len(self.find_conflicts())
+        return max(0, score)
+
+    def stability_level(self):
+        s = self.stability()
+        if s >= STABLE_MIN:
+            return "stable"
+        if s >= SHAKY_MIN:
+            return "shaky"
+        return "breaking"
+
+    # ---------- Bureau edits ----------
+    def _next_id(self):
+        nums = [int(m.id[1:]) for m in self.memories if m.id[1:].isdigit()]
+        return f"m{max(nums, default=0) + 1}"
+
+    def get(self, memory_id):
+        return next((m for m in self.memories if m.id == memory_id), None)
+
+    def plant(self, text, facts=None, importance=7):
+        mem = Memory(id=self._next_id(), text=text, importance=importance,
+                     planted=True, facts=facts or {})
+        self.memories.append(mem)
+        self.edit_count += 1
+        return mem
+
+    def edit(self, memory_id, new_text, facts=None):
+        mem = self.get(memory_id)
+        if mem:
+            mem.text = new_text
+            mem.facts = facts or {}
+            mem.planted = True  # an edited memory is no longer fully "real"
+            self.edit_count += 1
+        return mem
+
+    def forget(self, memory_id):
+        mem = self.get(memory_id)
+        if mem:
+            self.memories.remove(mem)
+            self.edit_count += 1
+        return mem
+
+    # ---------- saving / loading ----------
+    def to_list(self):
+        return [asdict(m) for m in self.memories]
+
+    @classmethod
+    def from_list(cls, items, edit_count=0):
+        return cls([Memory(**item) for item in items], edit_count)
