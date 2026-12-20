@@ -4,7 +4,7 @@ A detective game where every witness is an LLM-powered character driven by an ed
 
 You're an agent of the Memory Bureau in a future city split into sealed districts. Last Tuesday someone crossed the east wall, and your supervisor, Renn, wants the report to say nothing happened. Interview three witnesses, surface their buried memories, rewrite or erase what they remember, and decide: bury the breach, or expose what the Bureau is hiding.
 
-**Play it:** (add your Render link here)
+**Play it:** https://memory-bureau.onrender.com/
 
 ## How it plays
 
