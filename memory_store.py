@@ -30,6 +30,8 @@ class Memory:
     planted: bool = False      # True if the Bureau inserted or altered it
     created: str = field(default_factory=_now)
     facts: dict = field(default_factory=dict)   # simple facts this memory claims
+    title: str = ""            # short card title for the web UI
+    icon: str = ""             # icon name for the web UI
 
 
 class MemoryStore:
@@ -96,7 +98,7 @@ class MemoryStore:
 
     def plant(self, text, facts=None, importance=7):
         mem = Memory(id=self._next_id(), text=text, importance=importance,
-                     planted=True, facts=facts or {})
+                     planted=True, facts=facts or {}, title="Planted", icon="seed")
         self.memories.append(mem)
         self.edit_count += 1
         return mem

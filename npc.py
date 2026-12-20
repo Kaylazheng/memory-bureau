@@ -6,6 +6,22 @@ from pathlib import Path
 
 from memory_store import MemoryStore
 
+def load_dotenv(path=Path(__file__).parent / ".env"):
+    """Read KEY=value lines from a .env file next to this code (no extra package needed).
+    Values already set in the terminal win."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip().removeprefix("export ").strip()
+        os.environ.setdefault(key, value.strip().strip('"').strip("'"))
+
+
+load_dotenv()
+
 MODEL = "claude-haiku-5-5"   # cheap and fast; change if you use another model
 HISTORY_TURNS = 6            # how many recent messages the NPC "hears" again
 
@@ -29,7 +45,8 @@ class NPC:
         self.history = []  # [{"role": "user"/"assistant", "content": "..."}]
 
         self.client = None
-        if os.environ.get("ANTHROPIC_API_KEY"):
+        # MEMORY_BUREAU_OFFLINE=1 forces offline mode (the tests use this so they never cost money)
+        if os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("MEMORY_BUREAU_OFFLINE"):
             import anthropic
             self.client = anthropic.Anthropic()
 
@@ -74,14 +91,14 @@ class NPC:
 
     # ---------- Bureau actions ----------
     def bureau_edit(self, memory_id, text, facts=None):
-        self.history = []
+        self.history = []   # edited minds forget the conversation too
         if facts is None:
             facts = self.extract_facts(text)
         mem = self.memory.edit(memory_id, text, facts)
         return mem, (self.memory.conflicts_for(memory_id) if mem else [])
 
     def bureau_plant(self, text, facts=None):
-        self.history = []
+        self.history = []   # edited minds forget the conversation too
         if facts is None:
             facts = self.extract_facts(text)
         mem = self.memory.plant(text, facts)

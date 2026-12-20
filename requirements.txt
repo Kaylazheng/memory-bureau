@@ -1,2 +1,5 @@
 anthropic
 scikit-learn
+fastapi
+uvicorn
+httpx

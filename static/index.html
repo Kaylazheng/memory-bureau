@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Bureau</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23121a20%22/%3E%3Cpath d=%22M6 32s10-14 26-14 26 14 26 14-10 14-26 14S6 32 6 32z%22 fill=%22none%22 stroke=%22%23ffb565%22 stroke-width=%224%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%226%22 fill=%22%23ffb565%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #e9eef0;
+    --dim: rgba(233,238,240,0.62);
+    --glass: rgba(18,24,29,0.62);
+    --glass-2: rgba(30,38,45,0.55);
+    --edge: rgba(233,238,240,0.28);
+    --warm: #ffb565;
+    --amber: #f1b04c;
+    --red: #ff6b5e;
+    --serif: "Spectral", Georgia, serif;
+    --sans: "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1014; color: var(--ink); font-family: var(--serif); }
+  button { font-family: var(--serif); color: var(--ink); cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  /* ---------- scene ---------- */
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; transition: filter 0.8s; }
+  body.shaky #scene { animation: wobble 5s infinite; }
+  body.breaking #scene { animation: wobble 1.6s infinite; filter: saturate(0.6) contrast(1.15); }
+  body.breaking::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(160,20,20,0.35)); animation: pulse 2.4s infinite; }
+  @keyframes wobble { 0%,92%,100% { transform: none; } 94% { transform: translateX(-3px) skewX(0.4deg); filter: hue-rotate(14deg); } 96% { transform: translateX(3px); } }
+  @keyframes pulse { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+  #agent { position: fixed; right: -3vw; bottom: 0; height: 58vh; z-index: 2; pointer-events: none; }
+
+  .ui { position: fixed; z-index: 5; }
+
+  /* ---------- HUD plate (top-left) ---------- */
+  #hud { top: 0; left: 3vw; width: 230px; padding: 14px 18px 10px;
+    background: linear-gradient(180deg, rgba(40,48,55,0.92), rgba(22,28,33,0.92));
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 88% 100%, 0 100%);
+    border-bottom: 1px solid var(--edge); }
+  .hud-row { display: grid; grid-template-columns: 1fr 1px 1fr; align-items: end; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 6px 0; }
+  .hud-sep { background: var(--edge); height: 100%; }
+  .hud-cell { padding: 0 10px; }
+  .hud-cell .k { font-size: 20px; font-weight: 300; }
+  .hud-cell .v { font-size: 24px; text-align: right; font-weight: 400; }
+  #hud .toggle { display: block; margin: 6px auto 0; width: 34px; height: 14px; background: none; border: none; padding: 0; }
+  #hud .toggle svg { transition: transform 0.25s; }
+  #hud.open .toggle svg { transform: rotate(180deg); }
+  #hudMore { display: none; font-size: 13px; padding: 8px 2px 4px; color: var(--dim); line-height: 1.5; }
+  #hud.open #hudMore { display: block; }
+  .lvl-stable { color: #8fe0cf; } .lvl-shaky { color: var(--amber); } .lvl-breaking { color: var(--red); }
+  #hudMore .c { color: var(--red); }
+
+  /* ---------- top-right square buttons ---------- */
+  #corner { top: 26px; right: 2.5vw; display: flex; gap: 10px; }
+  .sq { width: 44px; height: 44px; border: none; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
+  .sq.gold { background: #c99a52; } .sq.paper { background: #b89363; }
+  .sq svg { stroke: #2b2116; }
+
+  /* ---------- pills (right) ---------- */
+  #pills { right: 15vw; top: 37vh; display: flex; flex-direction: column; gap: 10px; }
+  .pill { min-width: 88px; padding: 7px 20px; font-size: 18px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(220,230,235,0.30), rgba(120,135,145,0.22));
+    border: 1px solid rgba(255,255,255,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  .pill:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255,214,160,0.40), rgba(150,120,90,0.28)); }
+  .pill.gap { margin-top: 16px; }
+
+  /* ---------- frame (dialogue + modals) ---------- */
+  .frame { background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+    box-shadow: inset 0 0 0 4px rgba(255,255,255,0.04); }
+  #dialogue { left: 50%; transform: translateX(-50%); bottom: 182px; width: min(640px, 92vw); padding: 16px 22px 14px; }
+  .speaker { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--warm); font-family: var(--sans); margin-bottom: 6px; }
+  #line { font-size: 18px; line-height: 1.45; min-height: 52px; max-height: 120px; overflow-y: auto; }
+  #line.system { color: var(--dim); font-size: 16px; }
+  #line.error { color: var(--red); }
+  #log { display: none; max-height: 34vh; overflow-y: auto; border-bottom: 1px solid var(--edge); margin-bottom: 10px; padding-bottom: 8px; font-size: 15px; line-height: 1.45; }
+  #dialogue.showlog #log { display: block; }
+  #log p { margin: 0 0 8px; } #log .who { font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; color: var(--dim); }
+  #log .npc .who { color: var(--warm); } #log .sys { color: var(--dim); font-style: italic; }
+  form.ask { display: flex; gap: 10px; margin-top: 12px; }
+  input, textarea { flex: 1; font-family: var(--serif); font-size: 16px; color: var(--ink); background: rgba(0,0,0,0.35);
+    border: 1px solid var(--edge); padding: 9px 12px; outline: none; }
+  input:focus, textarea:focus { border-color: var(--warm); }
+  textarea { width: 100%; min-height: 84px; resize: vertical; }
+  .btn { padding: 8px 16px; font-size: 15px; background: rgba(255,181,101,0.16); border: 1px solid rgba(255,181,101,0.6); }
+  .btn:hover:not(:disabled) { background: rgba(255,181,101,0.3); }
+  .btn.ghost { background: transparent; border-color: var(--edge); }
+  .btn.danger { border-color: rgba(255,107,94,0.6); background: rgba(255,107,94,0.12); }
+  .thinking { color: var(--dim); font-style: italic; }
+
+  /* ---------- memory cards ---------- */
+  #cards { left: 50%; transform: translateX(-50%); bottom: 14px; display: flex; gap: 10px; max-width: 96vw; overflow-x: auto; padding: 6px 4px 4px; }
+  .card { position: relative; flex: 0 0 auto; width: 116px; height: 152px; padding: 0; border: 1px solid var(--edge);
+    background: linear-gradient(180deg, rgba(52,62,70,0.78), rgba(18,24,29,0.86));
+    border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.5); transition: transform 0.2s, border-color 0.3s, box-shadow 0.3s; }
+  .card:hover:not(:disabled) { transform: translateY(-8px); }
+  .card .num { position: absolute; top: 6px; right: 9px; font-size: 13px; color: var(--dim); }
+  .card svg { margin-top: 30px; width: 56px; height: 56px; stroke: #f1f4f5; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: filter 0.3s, stroke 0.3s; }
+  .card .ttl { font-size: 15px; padding: 0 6px 12px; text-align: center; line-height: 1.15; }
+  .card .flags { position: absolute; top: 7px; left: 8px; display: flex; gap: 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.alt { background: var(--amber); } .dot.con { background: var(--red); }
+  .card.recalled { border-color: rgba(255,181,101,0.85); box-shadow: 0 0 26px rgba(255,170,90,0.35), 0 8px 22px rgba(0,0,0,0.5); }
+  .card.recalled svg { stroke: #ffd7a3; filter: drop-shadow(0 0 6px rgba(255,190,110,0.95)); }
+  .card.conflict { border-color: rgba(255,107,94,0.85); }
+  .card.conflict svg { animation: flick 2.2s infinite; }
+  @keyframes flick { 0%,88%,100% { opacity: 1; } 90% { opacity: 0.35; transform: translateX(1px); } 93% { opacity: 1; } }
+
+  /* ---------- modal ---------- */
+  #overlay { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(5,8,10,0.55); }
+  #overlay.show { display: grid; }
+  #modal { width: min(520px, 92vw); padding: 22px 26px 20px; }
+  #modal h2 { margin: 0 0 4px; font-weight: 400; font-size: 26px; }
+  #modal .sub { font-family: var(--sans); font-size: 11px; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; }
+  #modal .body { margin: 14px 0 16px; font-size: 17px; line-height: 1.55; }
+  #modal .facts { font-family: var(--sans); font-size: 12px; color: var(--dim); margin-top: 8px; }
+  #modal .tags { display: flex; gap: 6px; margin-top: 8px; }
+  .tag { font-family: var(--sans); font-size: 10px; letter-spacing: 0.12em; padding: 2px 7px; border: 1px solid; }
+  .tag.alt { color: var(--amber); } .tag.con { color: var(--red); } .tag.rec { color: var(--warm); }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    #hud { left: 0; width: 200px; }
+    #pills { right: 3vw; top: 22vh; } .pill { font-size: 15px; min-width: 72px; padding: 6px 14px; }
+    #dialogue { bottom: 176px; }
+    #cards { left: 0; transform: none; max-width: 100vw; padding-left: 10px; }
+    .card { width: 98px; height: 136px; } .card svg { width: 46px; height: 46px; }
+    #agent { height: 34vh; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- foreground: the agent, seen from behind -->
+<svg id="agent" viewBox="0 0 400 520" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+  <defs>
+    <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f262c"/><stop offset="0.6" stop-color="#0c1013"/><stop offset="1" stop-color="#06080a"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgba(255,190,130,0.45)"/><stop offset="1" stop-color="rgba(255,190,130,0)"/>
+    </linearGradient>
+  </defs>
+  <!-- hood + shoulders, seen from behind, head turned slightly left -->
+  <path d="M30,520 C34,440 66,372 132,336 C150,326 160,318 162,304
+           C140,282 128,246 132,206 C136,150 166,104 206,88 C226,80 244,84 256,96
+           C286,124 298,176 292,230 C288,262 278,288 266,304 C270,320 284,330 306,342
+           C362,372 392,440 400,520 Z" fill="url(#coat)"/>
+  <!-- warm rim light from the city on the left edge -->
+  <path d="M132,336 C150,326 160,318 162,304 C140,282 128,246 132,206 C136,150 166,104 206,88"
+        fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <!-- hood seam and fold -->
+  <path d="M206,92 C196,150 200,230 222,300" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
+  <path d="M172,330 C210,352 252,350 284,330" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="2"/>
+  <!-- bureau ID tag hanging off the shoulder -->
+  <rect x="300" y="352" width="16" height="44" rx="2" fill="rgba(215,210,200,0.55)" transform="rotate(6 308 374)"/>
+</svg>
+
+<div class="ui" id="hud">
+  <div class="hud-row">
+    <div class="hud-cell"><div class="k">Stability</div><div class="v" id="stab">--</div></div>
+    <div class="hud-sep"></div>
+    <div class="hud-cell"><div class="k">Edits</div><div class="v" id="edits">0</div></div>
+  </div>
+  <div id="hudMore"></div>
+  <button class="toggle" id="hudToggle" aria-label="Show details">
+    <svg width="34" height="12" viewBox="0 0 34 12"><path d="M2 1 L17 11 L32 1 Z" fill="rgba(233,238,240,0.75)"/></svg>
+  </button>
+</div>
+
+<div class="ui" id="corner">
+  <button class="sq gold" id="briefBtn" title="Case briefing" aria-label="Case briefing">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1"/></svg>
+  </button>
+  <button class="sq paper" id="newBtn" title="New case" aria-label="New case">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.8"><path d="M3 3 L19 19 M19 3 L3 19"/></svg>
+  </button>
+</div>
+
+<div class="ui" id="pills">
+  <button class="pill" id="talkBtn">Talk</button>
+  <button class="pill" id="plantBtn">Plant</button>
+  <button class="pill gap" id="logBtn">Log</button>
+</div>
+
+<div class="ui frame" id="dialogue">
+  <div id="log"></div>
+  <div class="speaker" id="speaker">Case 7-E</div>
+  <div id="line" class="system"></div>
+  <form class="ask" id="askForm" autocomplete="off">
+    <input id="askInput" maxlength="300" placeholder="Ask Mara something…">
+    <button class="btn" id="askBtn" type="submit">Ask</button>
+  </form>
+</div>
+
+<div class="ui" id="cards"></div>
+
+<div id="overlay"><div class="frame" id="modal"></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let sessionId = null, current = null, busy = false;
+const chatLog = [];  // dialogue log
+
+/* =================== rainy city (canvas) =================== */
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+let city = null, drops = [], W = 0, H = 0;
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function buildCity() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  city = document.createElement("canvas");
+  city.width = W * dpr; city.height = H * dpr;
+  const c = city.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // sky: dark, hazy
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0e1317"); sky.addColorStop(0.5, "#1f272e"); sky.addColorStop(1, "#0b0f12");
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+
+  // three layers of towers: far (foggy) -> near (dark). Each tower has its own "occupancy",
+  // so some are nearly dark and a few are busy, like a real city at 2am.
+  const layers = [
+    { base: H * 0.66, minH: H * 0.40, maxH: H * 0.80, minW: 45, maxW: 110, col: "#242d34", occ: 0.05, fog: 0.50 },
+    { base: H * 0.80, minH: H * 0.38, maxH: H * 0.78, minW: 70, maxW: 170, col: "#161d22", occ: 0.09, fog: 0.28 },
+    { base: H * 1.02, minH: H * 0.40, maxH: H * 0.90, minW: 130, maxW: 280, col: "#0c1115", occ: 0.12, fog: 0.0 },
+  ];
+  layers.forEach((L, li) => {
+    let x = -rand(0, 60);
+    while (x < W + 40) {
+      const w = rand(L.minW, L.maxW), h = rand(L.minH, L.maxH), top = L.base - h;
+      c.fillStyle = L.col; c.fillRect(x, top, w, h);
+      if (Math.random() < 0.5) c.fillRect(x + w * rand(0.2, 0.6), top - rand(8, 26), rand(8, 22), 30);
+      if (Math.random() < 0.35) c.fillRect(x + w * rand(0.5, 0.9), top - rand(30, 80), 2, 80);
+      // floor lines on near towers
+      if (li > 0) { c.fillStyle = "rgba(255,255,255,0.025)"; for (let y = top + 16; y < L.base; y += 18) c.fillRect(x, y, w, 1); }
+      // windows: occupancy varies per tower
+      const occ = Math.random() < 0.25 ? L.occ * 4 : L.occ * rand(0.1, 1);
+      const cols = Math.floor(w / 13), rows = Math.floor(h / 18);
+      for (let r = 1; r < rows; r++) for (let q = 1; q < cols; q++) {
+        if (Math.random() < occ) {
+          const warm = Math.random() < 0.7;
+          c.fillStyle = warm ? `rgba(255,${rand(165,200)|0},${rand(95,130)|0},${rand(0.3,0.8) * (1 - L.fog)})`
+                             : `rgba(175,210,230,${rand(0.2,0.5) * (1 - L.fog)})`;
+          const wide = Math.random() < 0.15 ? 2 : 1;   // sometimes a whole lit room
+          c.fillRect(x + q * 13 - 4, top + r * 18 + 3, 7 * wide + (wide - 1) * 6, 9);
+        }
+      }
+      x += w + rand(2, 26) * (li === 2 ? 0.3 : 1);
+    }
+    if (L.fog) {
+      const f = c.createLinearGradient(0, H * 0.1, 0, L.base);
+      f.addColorStop(0, `rgba(40,50,58,${L.fog * 0.15})`); f.addColorStop(1, `rgba(52,62,70,${L.fog})`);
+      c.fillStyle = f; c.fillRect(0, 0, W, L.base);
+    }
+  });
+
+  // Mara's noodle stall: warm shopfront on the left, visible above the dialogue
+  const sw = Math.max(130, W * 0.12), sh = Math.max(64, H * 0.10);
+  const sx = Math.max(16, W * 0.06), sy = H * 0.40;
+  const gx = sx + sw / 2, gy = sy + sh, R = sw * 1.7;
+  const glow = c.createRadialGradient(gx, gy, 10, gx, gy, R);
+  glow.addColorStop(0, "rgba(255,160,70,0.40)"); glow.addColorStop(1, "rgba(255,160,70,0)");
+  c.fillStyle = glow; c.fillRect(gx - R, gy - R, R * 2, R * 2);
+  const shop = c.createLinearGradient(0, sy, 0, sy + sh);
+  shop.addColorStop(0, "#ffd294"); shop.addColorStop(1, "#a85a22");
+  c.fillStyle = shop; c.fillRect(sx, sy, sw, sh);
+  c.fillStyle = "rgba(40,20,10,0.5)";
+  for (let i = 1; i < 5; i++) c.fillRect(sx + (sw / 5) * i, sy, 2, sh);
+  c.fillRect(sx, sy + sh * 0.5, sw, 2);
+  c.fillStyle = "rgba(30,18,10,0.85)"; c.fillRect(sx + sw * 0.55, sy + sh * 0.25, sw * 0.08, sh * 0.75); // a figure at the counter
+  c.beginPath(); c.arc(sx + sw * 0.59, sy + sh * 0.2, sh * 0.09, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#0b1014"; c.fillRect(sx - 10, sy - 9, sw + 20, 11);   // awning
+  c.font = `${Math.round(sh * 0.42)}px serif`; c.textAlign = "center";
+  c.shadowColor = "rgba(255,80,50,1)"; c.shadowBlur = 18; c.fillStyle = "#ff8f6e";
+  c.fillText("麺", sx + sw + 24, sy + sh * 0.45); c.shadowBlur = 0;
+
+  // low mist + wet street
+  const mist = c.createLinearGradient(0, H * 0.45, 0, H * 0.8);
+  mist.addColorStop(0, "rgba(90,105,115,0)"); mist.addColorStop(0.6, "rgba(90,105,115,0.10)"); mist.addColorStop(1, "rgba(90,105,115,0)");
+  c.fillStyle = mist; c.fillRect(0, H * 0.45, W, H * 0.35);
+  const street = c.createLinearGradient(0, H * 0.75, 0, H);
+  street.addColorStop(0, "rgba(0,0,0,0)"); street.addColorStop(1, "rgba(3,5,7,0.9)");
+  c.fillStyle = street; c.fillRect(0, H * 0.7, W, H * 0.3);
+  // vignette
+  const v = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.55)");
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+
+  // rain drops
+  drops = Array.from({ length: Math.round(W * H / 4500) }, () => ({
+    x: rand(0, W), y: rand(0, H), l: rand(10, 26), v: rand(9, 16), a: rand(0.08, 0.28),
+  }));
+}
+
+function frame() {
+  if (!city) return;
+  ctx.drawImage(city, 0, 0, W, H);
+  ctx.lineWidth = 1;
+  for (const d of drops) {
+    ctx.strokeStyle = `rgba(200,215,225,${d.a})`;
+    ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.18, d.y + d.l); ctx.stroke();
+    d.y += d.v; d.x -= d.v * 0.18;
+    if (d.y > H) { d.y = -30; d.x = rand(0, W + 60); }
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", buildCity);
+buildCity(); requestAnimationFrame(frame);
+
+/* =================== icons =================== */
+const ICONS = {
+  bowl:  '<path d="M10 30h44a22 22 0 0 1-44 0z"/><path d="M20 52h24"/><path d="M24 22c-3-4 3-6 0-10M32 22c-3-4 3-6 0-10M40 22c-3-4 3-6 0-10"/>',
+  wall:  '<path d="M8 14h20M36 14h20M8 26h12M28 26h-2M38 26h18M8 38h20M36 38h20M8 50h12M42 50h14M8 14v36M56 14v36"/><path d="M30 10l3 12-4 8 5 10-3 14" stroke-dasharray="2 3"/>',
+  card:  '<rect x="10" y="16" width="44" height="30" rx="3"/><path d="M10 24h44"/><rect x="16" y="32" width="10" height="8"/><path d="M32 34h14M32 39h10"/>',
+  house: '<path d="M10 30L32 12l22 18"/><path d="M16 26v24h32V26"/><path d="M28 50V38h8v12"/><circle cx="46" cy="18" r="2"/>',
+  eye:   '<path d="M6 32s10-14 26-14 26 14 26 14-10 14-26 14S6 32 6 32z"/><circle cx="32" cy="32" r="6"/><path d="M32 8v6M14 12l4 5M50 12l-4 5"/>',
+  badge: '<path d="M32 8l20 7v14c0 13-9 21-20 26C21 50 12 42 12 29V15z"/><path d="M24 31l6 6 11-12"/>',
+  moon:  '<path d="M40 12a20 20 0 1 0 12 32 16 16 0 0 1-12-32z"/><circle cx="46" cy="20" r="1.5"/><circle cx="52" cy="30" r="1"/>',
+  mask:  '<path d="M12 20c8-4 32-4 40 0 0 18-8 30-20 30S12 38 12 20z"/><path d="M20 30c3-3 7-3 10 0M34 30c3-3 7-3 10 0"/><path d="M26 42c4 2 8 2 12 0"/>',
+  seed:  '<path d="M32 54V30"/><path d="M32 34c-10 0-16-6-16-16 10 0 16 6 16 16z"/><path d="M32 30c0-9 6-14 14-14 0 9-6 14-14 14z"/><path d="M20 54h24"/>',
+};
+const icon = (name) => `<svg viewBox="0 0 64 64">${ICONS[name] || ICONS.seed}</svg>`;
+
+/* =================== api =================== */
+function saveId(id) { try { localStorage.setItem("mb_session", id); } catch (e) {} }
+function loadId() { try { return localStorage.getItem("mb_session"); } catch (e) { return null; } }
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify({ session_id: sessionId, ...body }) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = new Error(typeof data.detail === "string" ? data.detail : "Something went wrong.");
+    e.status = res.status; throw e;
+  }
+  return data;
+}
+
+/* =================== rendering =================== */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function say(kind, text, who) {
+  // kind: "npc" | "you" | "sys" | "error"
+  chatLog.push({ kind, text, who });
+  $("log").innerHTML = chatLog.map(h =>
+    h.kind === "sys" || h.kind === "error" ? `<p class="sys">${esc(h.text)}</p>`
+      : `<p class="${h.kind}"><span class="who">${esc(h.who)}</span><br>${esc(h.text)}</p>`).join("");
+  $("log").scrollTop = $("log").scrollHeight;
+  if (kind === "you") return;
+  $("speaker").textContent = kind === "npc" ? who : "Bureau";
+  $("line").className = kind === "npc" ? "" : (kind === "error" ? "error" : "system");
+  $("line").textContent = text;
+}
+
+function render(st) {
+  current = st;
+  $("stab").textContent = st.stability;
+  $("stab").className = "v lvl-" + st.level;
+  $("edits").textContent = st.edit_count;
+  document.body.classList.remove("stable", "shaky", "breaking");
+  document.body.classList.add(st.level);
+
+  $("hudMore").innerHTML =
+    `State: <span class="lvl-${st.level}">${st.level.toUpperCase()}</span><br>` +
+    (st.online ? `Interview budget: ${st.budget_left}<br>` : `Offline mode (no API key)<br>`) +
+    (st.conflicts.length
+      ? st.conflicts.map(c => `<span class="c">! ${esc(c.a)} contradicts ${esc(c.b)}</span>`).join("<br>")
+      : "No contradictions.");
+
+  const rec = new Set(st.recalled || []);
+  $("cards").innerHTML = st.memories.map(m => `
+    <button class="card ${rec.has(m.id) ? "recalled" : ""} ${m.conflict ? "conflict" : ""}" data-id="${esc(m.id)}" title="${esc(m.title)}">
+      <span class="flags">${m.altered ? '<span class="dot alt"></span>' : ""}${m.conflict ? '<span class="dot con"></span>' : ""}</span>
+      <span class="num">${m.importance}</span>
+      ${icon(m.icon)}
+      <span class="ttl">${esc(m.title)}</span>
+    </button>`).join("");
+  lock(busy);
+}
+
+function lock(b) {
+  busy = b;
+  document.querySelectorAll("#dialogue input, #dialogue button, #cards button, #pills button, #modal button, #modal input, #modal textarea")
+    .forEach(el => el.disabled = b);
+}
+
+/* =================== modal =================== */
+function openModal(html) { $("modal").innerHTML = html; $("overlay").classList.add("show"); }
+function closeModal() { $("overlay").classList.remove("show"); }
+$("overlay").addEventListener("click", (e) => { if (e.target.id === "overlay" && !busy) closeModal(); });
+
+function showBriefing() {
+  openModal(`
+    <div class="sub">Memory Bureau · Case 7-E</div>
+    <h2>The East Wall Breach</h2>
+    <div class="body">
+      Last Tuesday someone crossed the sealed east wall into District 7. Mara Voss runs the noodle stall beside the breach.<br><br>
+      Her memories are the cards at the bottom of your screen. Open one to rewrite or erase it, or plant a new one. She won't know.
+      But memories that contradict each other make a mind unstable, and unstable witnesses talk.<br><br>
+      Cover up the breach, or find out what the Bureau doesn't want found.
+      ${current && !current.online ? "<br><br><i>Offline mode: no API key on the server, so Mara can't speak yet.</i>" : ""}
+    </div>
+    <div class="actions"><button class="btn" data-close>Begin</button></div>`);
+}
+
+function showCard(id) {
+  const m = current.memories.find(x => x.id === id);
+  if (!m) return;
+  const rec = (current.recalled || []).includes(id);
+  const facts = Object.entries(m.facts).map(([k, v]) => `${k} = ${v}`).join(" · ");
+  openModal(`
+    <div class="sub">Memory ${esc(m.id.toUpperCase())} · importance ${m.importance}</div>
+    <h2>${esc(m.title)}</h2>
+    <div class="tags">${rec ? '<span class="tag rec">RECALLED</span>' : ""}${m.altered ? '<span class="tag alt">ALTERED</span>' : ""}${m.conflict ? '<span class="tag con">CONFLICT</span>' : ""}</div>
+    <div class="body" id="memBody">“${esc(m.text)}”${facts ? `<div class="facts">${esc(facts)}</div>` : ""}</div>
+    <div class="actions" id="memActions">
+      <button class="btn danger" data-act="erase" data-id="${esc(m.id)}">Erase</button>
+      <button class="btn" data-act="rewrite" data-id="${esc(m.id)}">Rewrite</button>
+      <button class="btn ghost" data-close>Close</button>
+    </div>`);
+}
+
+function showPlant() {
+  openModal(`
+    <div class="sub">Bureau procedure</div>
+    <h2>Plant a memory</h2>
+    <div class="body"><textarea id="plantText" maxlength="300" placeholder="e.g. I saw Teo the guard open the gap in the wall."></textarea></div>
+    <div class="actions"><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="plant">Plant</button></div>`);
+  setTimeout(() => $("plantText").focus(), 30);
+}
+
+$("modal").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b || busy) return;
+  if (b.hasAttribute("data-close")) return closeModal();
+  const act = b.dataset.act, id = b.dataset.id;
+
+  if (act === "rewrite") {
+    const m = current.memories.find(x => x.id === id);
+    $("memBody").innerHTML = `<textarea id="rewriteText" maxlength="300">${esc(m.text)}</textarea>`;
+    $("memActions").innerHTML = `<button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="confirm" data-id="${esc(id)}">Confirm rewrite</button>`;
+    const t = $("rewriteText"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+  }
+  if (act === "confirm") {
+    const text = $("rewriteText").value.trim(); if (!text) return;
+    await run(async () => {
+      const before = current.conflicts.length;
+      const d = await api("/api/edit", { memory_id: id, text });
+      closeModal(); busy = false; render(d.state);
+      say("sys", d.state.conflicts.length > before
+        ? `Memory rewritten. Warning: it contradicts something else she remembers.`
+        : `Memory rewritten cleanly. She won't remember this conversation.`);
+    });
+  }
+  if (act === "erase") {
+    await run(async () => {
+      const d = await api("/api/forget", { memory_id: id });
+      closeModal(); busy = false; render(d.state);
+      say("sys", "Memory erased. Her recent conversation with you is gone too.");
+    });
+  }
+  if (act === "plant") {
+    const text = $("plantText").value.trim(); if (!text) return;
+    await run(async () => {
+      const before = current.conflicts.length;
+      const d = await api("/api/plant", { text });
+      closeModal(); busy = false; render(d.state);
+      say("sys", d.state.conflicts.length > before
+        ? "Memory planted. Warning: it clashes with what she already remembers."
+        : "Memory planted. It fits in cleanly.");
+    });
+  }
+});
+
+async function run(fn) {
+  lock(true);
+  try { await fn(); }
+  catch (e) {
+    if (e.status === 404 && /Session/.test(e.message)) { closeModal(); say("error", "Session expired. Starting a new case."); await startNew(); }
+    else say("error", e.message);
+  }
+  finally { lock(false); }
+}
+
+/* =================== actions =================== */
+$("cards").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c && !busy) showCard(c.dataset.id); });
+$("talkBtn").addEventListener("click", () => $("askInput").focus());
+$("plantBtn").addEventListener("click", () => { if (!busy) showPlant(); });
+$("logBtn").addEventListener("click", () => { $("dialogue").classList.toggle("showlog"); $("log").scrollTop = $("log").scrollHeight; });
+$("hudToggle").addEventListener("click", () => $("hud").classList.toggle("open"));
+$("briefBtn").addEventListener("click", showBriefing);
+$("newBtn").addEventListener("click", async () => {
+  if (busy || !confirm("Start a new case? Mara's memory file resets.")) return;
+  await run(startNew);
+});
+
+$("askForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("askInput").value.trim();
+  if (!text || busy) return;
+  $("askInput").value = "";
+  say("you", text, "Agent");
+  $("speaker").textContent = current.name;
+  $("line").className = "thinking"; $("line").textContent = "…";
+  await run(async () => {
+    const d = await api("/api/chat", { message: text });
+    busy = false; render(d.state);
+    say("npc", d.answer, current.name);
+  });
+  $("askInput").focus();
+});
+
+async function startNew() {
+  const d = await api("/api/session", {});
+  sessionId = d.session_id; saveId(sessionId);
+  chatLog.length = 0;
+  render(d.state);
+  say("sys", "Mara is wiping down the counter. The rain hasn't stopped all night.");
+  showBriefing();
+}
+
+(async () => {
+  const saved = loadId();
+  if (saved) {
+    try {
+      sessionId = saved;
+      render(await api("/api/state?session_id=" + encodeURIComponent(saved)));
+      say("sys", "Case resumed. Mara doesn't seem to recognise you.");
+      return;
+    } catch (e) { /* expired */ }
+  }
+  await run(startNew);
+})();
+</script>
+</body>
+</html>
