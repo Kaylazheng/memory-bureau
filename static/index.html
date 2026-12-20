@@ -86,6 +86,7 @@
     text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
   .pill:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255,214,160,0.40), rgba(150,120,90,0.28)); }
   .pill.gap { margin-top: 16px; }
+  #pills { z-index: 6; }
   .pill.report { border-color: rgba(255,181,101,0.9); }
   .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px;
     background: var(--warm); color: #2b1a08; font: 600 11px/20px var(--sans); }
@@ -183,6 +184,19 @@
   /* report */
   .q { margin-bottom: 14px; } .q label { display: block; margin-bottom: 6px; font-size: 16px; }
 
+  /* medium windows: keep the dialogue clear of the buttons and the tabs clear of the HUD */
+  @media (min-width: 861px) and (max-width: 1250px) {
+    #pills { right: 2vw; top: 15vh; }
+    #dialogue { width: min(660px, calc(100vw - 300px)); }
+    #witnesses { left: calc(3vw + 256px); transform: none; right: calc(2.5vw + 176px); }
+    .wtab { min-width: 0; flex: 1; padding: 7px 10px 8px; }
+    .wtab .n { font-size: 15px; }
+    .wtab .l { font-size: 9.5px; }
+  }
+  @media (min-width: 861px) and (max-height: 720px) {
+    #pills { top: 13vh; gap: 6px; } .pill { padding: 5px 18px; font-size: 16px; } .pill.gap { margin-top: 8px; }
+  }
+
   @media (max-width: 860px) {
     #hud { left: 0; width: 200px; padding: 10px 12px 8px; }
     .hud-cell .k { font-size: 16px; } .hud-cell .v { font-size: 20px; }
@@ -233,6 +247,9 @@
 <div class="ui" id="witnesses"></div>
 
 <div class="ui" id="corner">
+  <button class="sq paper" id="soundBtn" title="Rain sound on/off" aria-label="Rain sound on/off">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="soundWaves" d="M16 9c1.3 1.6 1.3 4.4 0 6M18.5 6.5c2.6 3 2.6 8 0 11"/><path id="soundOff" d="M16 9l6 6M22 9l-6 6" hidden/></svg>
+  </button>
   <button class="sq gold" id="briefBtn" title="Case briefing" aria-label="Case briefing">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M5.2 18.8l2.1-2.1M16.7 7.3l2.1-2.1"/></svg>
   </button>
@@ -601,6 +618,79 @@ const ICONS = {
 ICONS.lock = '<rect x="16" y="28" width="32" height="24" rx="3"/><path d="M22 28v-7a10 10 0 0 1 20 0v7"/><circle cx="32" cy="40" r="2.5"/>';
 ICONS.note = '<path d="M16 8h24l10 10v38H16z"/><path d="M40 8v10h10"/><path d="M22 28h20M22 36h20M22 44h12"/>';
 const icon = (name) => `<svg viewBox="0 0 64 64">${ICONS[name] || ICONS.seed}</svg>`;
+
+/* =================== rain sound =================== */
+// Built from filtered noise in the browser: a soft hiss, a low rumble, slow gusts, and the odd drip.
+let rain = null;
+let soundOn = true;
+try { soundOn = localStorage.getItem("mb_sound") !== "off"; } catch (e) {}
+
+function startRain() {
+  if (rain || !soundOn) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+  const d = noise.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) {            // pinkish noise: white noise, gently smoothed
+    const w = Math.random() * 2 - 1;
+    last = 0.97 * last + 0.03 * w;
+    d[i] = w * 0.6 + last * 3;
+  }
+  const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+
+  const layer = (type, freq, q, vol) => {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(f).connect(g).connect(master); src.start();
+    return g;
+  };
+  const hiss = layer("bandpass", 2600, 0.6, 0.55);   // rain on concrete
+  layer("lowpass", 500, 0.7, 0.35);                   // distant rumble
+  layer("highpass", 6500, 0.5, 0.12);                 // fine spray
+
+  // slow gusts: wobble the hiss volume
+  const lfo = ac.createOscillator(); lfo.frequency.value = 0.07;
+  const lfoAmt = ac.createGain(); lfoAmt.gain.value = 0.18;
+  lfo.connect(lfoAmt).connect(hiss.gain); lfo.start();
+
+  // occasional heavy drips off the awning
+  function drip() {
+    if (!rain) return;
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(900 + Math.random() * 700, t);
+    o.frequency.exponentialRampToValueAtTime(260, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
+    setTimeout(drip, 300 + Math.random() * 1600);
+  }
+  rain = { ac, master };
+  master.gain.linearRampToValueAtTime(0.35, ac.currentTime + 2.5);   // fade in
+  drip();
+}
+
+function setSound(on) {
+  soundOn = on;
+  try { localStorage.setItem("mb_sound", on ? "on" : "off"); } catch (e) {}
+  $("soundWaves").toggleAttribute("hidden", !on);
+  $("soundOff").toggleAttribute("hidden", on);
+  if (on && !rain) startRain();
+  if (rain) {
+    const t = rain.ac.currentTime;
+    rain.master.gain.cancelScheduledValues(t);
+    rain.master.gain.setValueAtTime(rain.master.gain.value, t);
+    rain.master.gain.linearRampToValueAtTime(on ? 0.35 : 0, t + 0.6);
+    if (on) rain.ac.resume();
+  }
+}
+$("soundBtn").addEventListener("click", (e) => { e.stopPropagation(); setSound(!soundOn); });
+// browsers only allow sound after the player clicks something (e.g. "Begin")
+document.addEventListener("pointerdown", () => { if (soundOn) startRain(); });
+setSound(soundOn);
 
 /* =================== api =================== */
 async function api(path, body) {
